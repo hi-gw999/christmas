@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b0809">
+<title>玻璃球里的冬天</title>
+<meta name="description" content="摇一摇水晶球，雪花聚成一棵圣诞树；走进去挂上彩球、点亮星星，再看看玻璃雾上写给你的字。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="玻璃球里的冬天 · A Winter in Glass">
+<meta property="og:description" content="摇一摇水晶球，雪花聚成一棵圣诞树；点亮星星，玻璃的雾上会写出给你的话。">
+<meta property="og:url" content="https://hi-gw999.github.io/christmas/snowglobe/">
+<meta property="og:image" content="https://hi-gw999.github.io/christmas/snowglobe/og-cover.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600&family=Ma+Shan+Zheng&display=swap">
+<link rel="stylesheet" href="style.css">
+<!--
+  玻璃球里的冬天：参考视频（立体手绘粉色圣诞树、围同一条围巾的两只猫）+ 参考插画（红绒底座的雪花水晶球）。
+  全部画面是 WebGL 实时绘制的 3D 笔触与贴图，没有图片和音频文件。
+  文件：gl.js 渲染 / world.js 笔触场景 / art.js 贴图与雾上文字 / audio.js 合成音乐 / main.js 引擎 / story.js 剧情与界面
+  专属链接：?to=收信人&from=寄信人&msg=一句话；调试跳幕：?scene=shake|grow|enter|decorate|bloom|letter|finale
+-->
+</head>
+<body data-act="boot">
+<canvas id="stage" aria-label="水晶球动画画面"></canvas>
+
+<section class="intro" id="intro">
+  <p class="eyebrow">A WINTER IN GLASS</p>
+  <h1 class="title">玻璃球里的冬天</h1>
+  <p class="en">Merry Christmas</p>
+  <p class="for" id="forLine" hidden></p>
+  <button class="start" id="startBtn" type="button">轻触开始</button>
+  <p class="note">建议打开声音 · 约两分钟 · 每一步都由你来推</p>
+</section>
+
+<p class="sub" id="sub" aria-live="polite"></p>
+<p class="hint" id="hint" aria-live="polite"></p>
+
+<div class="top">
+  <button class="chip" id="skipBtn" type="button" hidden>跳到结尾</button>
+  <button class="chip" id="soundBtn" type="button" aria-pressed="true">声音：开</button>
+</div>
+
+<div class="dock" id="dock" hidden>
+  <button class="chip" id="replayBtn" type="button">重新播放</button>
+  <button class="chip" id="themeBtn" type="button">换成松绿</button>
+  <button class="chip gold" id="sendBtn" type="button">写给 TA</button>
+</div>
+
+<section class="panel" id="panel" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="panelTitle">
+    <h2 id="panelTitle">把这颗水晶球送给 TA</h2>
+    <p class="tip">填好后复制链接发出去，对方打开就能看到写在玻璃雾上的话。</p>
+    <label>收信人<input id="fTo" maxlength="16" placeholder="比如：小葵" autocomplete="off"></label>
+    <label>想说的话<textarea id="fMsg" maxlength="60" rows="2" placeholder="愿你的冬天有光，也有人陪"></textarea></label>
+    <label>署名<input id="fFrom" maxlength="16" placeholder="可以不填" autocomplete="off"></label>
+    <label>专属链接<input id="fLink" readonly></label>
+    <p class="state" id="copyState" aria-live="polite"></p>
+    <div class="row">
+      <button class="chip gold" id="copyBtn" type="button">复制链接</button>
+      <button class="chip" id="previewBtn" type="button">自己先看看</button>
+      <button class="chip" id="closePanel" type="button">关闭</button>
+    </div>
+  </div>
+</section>
+
+<section class="nogl" id="nogl" hidden>
+  <p>这个浏览器暂时画不出水晶球（需要 WebGL）。</p>
+  <p>换用最新版的 Chrome、Safari 或微信内置浏览器再试试吧。</p>
+</section>
+
+<script src="gl.js"></script>
+<script src="world.js"></script>
+<script src="art.js"></script>
+<script src="audio.js"></script>
+<script src="main.js"></script>
+<script src="story.js"></script>
+</body>
+</html>
