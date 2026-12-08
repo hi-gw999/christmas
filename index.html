@@ -535,7 +535,7 @@ const CONFIG = {
   globeLine: '',                                     // “冬日可爱，四时皆好”移至最后一页优先祝福，不再留在水晶球页
   newYear: String(NEW_Y),                            // 倒数之后出现的年份（自动计算）
   newYearLine: NEW_Y + '，祝你事事都顺',             // 新年页顶部的小字（年份自动计算）
-  wishHint: '多次点击屏幕，许下心愿 ✦',              // 最后一页（星河）的提示
+  wishHint: '轻点星空，每一下都是一个心愿 ✦',        // 最后一页（星河）的提示
   finaleLine: '愿望都收到啦 ✦ 愿你所愿皆所得',   // 许满 4 个愿后的彩蛋
   priorityBlessings: ['越来越美', '永远 18', '天天开心', '万事顺意', '勇敢有趣', '自由自在', '冬日可爱，四时皆好'],   // 高优先级祝福（连同动态带名字祝福共 8 条）：最先随机出现
   blessings: ['越来越美', '永远 18', '天天开心', '万事顺意', '勇敢有趣', '自由自在', '冬日可爱，四时皆好',
@@ -3154,7 +3154,7 @@ function startGalaxyCues() {
   if (!wishTaps) runGalaxyCue(true);
   else { galCueState = 'gap'; galCueTimer = setTimeout(() => runGalaxyCue(false), 4500); }
 }
-function onGalaxyFirstTap() {                // 若在「多次点击屏幕，许下心愿」亮着时点了屏幕：立刻收起不再提示，静候 4.5 秒后再缓缓淡入重播胶囊
+function onGalaxyFirstTap() {                // 若在「轻点星空，每一下都是一个心愿」亮着时点了屏幕：立刻收起不再提示，静候 4.5 秒后再缓缓淡入重播胶囊
   if (page !== LAST || galCueState !== 'wish') return;
   clearTimeout(galCueTimer); galCueTimer = 0; galCueState = 'gap';
   galCueTimer = setTimeout(() => runGalaxyCue(false), 4500);
