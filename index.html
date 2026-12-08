@@ -749,6 +749,11 @@ void main(){
     float sf = smoothstep(-0.3, 0.25, (uView*vec4(sn, 0.0)).z);
     snOcc = mix(1.0, mix(0.16, 1.0, sf), sw*snBody*clamp(uSnow.x, 0.0, 1.0));
   }
+  float wk = aCTo.w;
+  if (hero > 0.5 && wk > 0.506 && wk < 0.538) {     // 小木屋的窗：背对镜头时窗光隐去（0.511 前 / 0.522 右 / 0.533 后）
+    vec3 wn = wk < 0.5165 ? vec3(0.0, 0.0, 1.0) : (wk < 0.5275 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 0.0, -1.0));
+    snOcc *= mix(0.08, 1.0, smoothstep(0.02, 0.42, (uView*vec4(wn, 0.0)).z));
+  }
   float depth = max(0.1, -mv.z);
   float tw = 0.55 + 0.45*sin(uTime*(1.2+aParam.x*2.5) + aParam.x*40.0);
   vec4 col = mix(aCFrom, aCTo, e);
@@ -1651,33 +1656,89 @@ const SX = (() => {
   }
 
   /* ---------- 小木屋（地面在 y = 0，门窗朝 +z）：返回烟囱口、窗户位置 ---------- */
-  function buildCabin(add, n) {
+  function buildCabin(add, n, occ) {    // occ：夜景用，窗户 flow 带朝向标记（0.511 前 / 0.522 右 / 0.533 后），着色器据此让背对镜头的窗光隐去
     const hw = 1.1, hd = 0.85, H = 1.25, RH = 0.85, oh = 0.2, X0 = -hw, X1 = hw, Z0 = -hd, Z1 = hd, YT = H, YR = H + RH;
-    const q = f => Math.floor(n * f);
+    const q = f => Math.floor(n * f), wf = k => occ ? 0.5 + k * 0.011 : 0.5;
+    const WOOD = [.8, .58, .4].map(v => v * .8), LOG = [.66, .45, .3], SNOW = [.72, .8, 1], WARM = [1, .72, .32];
+    const DOOR = [0.2, 0.7, 0.95], WIN = [-0.75, -0.2, 0.42, 0.92], SWIN = [-0.3, 0.3, 0.45, 0.9], BWIN = [0.1, 0.55, 0.45, 0.85];
+    // 1. 框架：四根角柱、地梁、檐梁、山墙斜边、门框
     const wood = sampler3([
       [[X0, 0, Z0], [X0, YT, Z0]], [[X1, 0, Z0], [X1, YT, Z0]], [[X0, 0, Z1], [X0, YT, Z1]], [[X1, 0, Z1], [X1, YT, Z1]],
       [[X0, 0, Z1], [X1, 0, Z1]], [[X0, 0, Z0], [X1, 0, Z0]], [[X0, 0, Z0], [X0, 0, Z1]], [[X1, 0, Z0], [X1, 0, Z1]],
       [[X0, YT, Z1], [X1, YT, Z1]], [[X0, YT, Z0], [X1, YT, Z0]],
       [[X0, YT, Z0], [X0, YR, 0]], [[X0, YT, Z1], [X0, YR, 0]], [[X1, YT, Z0], [X1, YR, 0]], [[X1, YT, Z1], [X1, YR, 0]],
-      [[0.2, 0, Z1], [0.2, 0.95, Z1]], [[0.7, 0, Z1], [0.7, 0.95, Z1]], [[0.2, 0.95, Z1], [0.7, 0.95, Z1]]
+      [[DOOR[0], 0, Z1], [DOOR[0], DOOR[2], Z1]], [[DOOR[1], 0, Z1], [DOOR[1], DOOR[2], Z1]], [[DOOR[0], DOOR[2], Z1], [DOOR[1], DOOR[2], Z1]]
     ]);
-    for (let k = 0; k < q(0.28); k++) { const p = wood(); add(p[0] + gauss() * 0.02, p[1] + gauss() * 0.02, p[2] + gauss() * 0.02, 0.08, [.8, .58, .4].map(v => v * .8), 0, 0.5 + R() * 0.2); }
-    for (let k = 0; k < q(0.36); k++) {                // 屋顶积雪
+    for (let k = 0; k < q(0.15); k++) { const p = wood(); add(p[0] + gauss() * 0.02, p[1] + gauss() * 0.02, p[2] + gauss() * 0.02, 0.08, WOOD, 0, 0.5 + R() * 0.2); }
+    // 2. 原木墙：四面墙一排排横向原木（转角处原木头探出一点），两侧山墙也铺满，房子从任何角度看都是“实心”的
+    const inR = (a, b, v) => v > a - 0.03 && v < b + 0.03;
+    const hole = (x, y, z) => (z > Z1 - 0.05 && ((inR(DOOR[0], DOOR[1], x) && y < DOOR[2] + 0.03) || (inR(WIN[0], WIN[1], x) && inR(WIN[2], WIN[3], y))))
+      || (x > X1 - 0.05 && inR(SWIN[0], SWIN[1], -z) && inR(SWIN[2], SWIN[3], y))
+      || (z < Z0 + 0.05 && inR(BWIN[0], BWIN[1], -x) && inR(BWIN[2], BWIN[3], y));
+    const rows = [], LX = 0.1;
+    for (let j = 0; j < 5; j++) { const y = 0.13 + j * 0.25;
+      rows.push([[X0 - LX, y, Z1 + 0.01], [X1 + LX, y, Z1 + 0.01]], [[X0 - LX, y, Z0 - 0.01], [X1 + LX, y, Z0 - 0.01]],
+                [[X0 - 0.01, y, Z0 - LX], [X0 - 0.01, y, Z1 + LX]], [[X1 + 0.01, y, Z0 - LX], [X1 + 0.01, y, Z1 + LX]]); }
+    for (let y = YT + 0.13; y < YR - 0.12; y += 0.22) { const zw = hd * (1 - (y - YT) / RH);
+      rows.push([[X0 - 0.01, y, -zw], [X0 - 0.01, y, zw]], [[X1 + 0.01, y, -zw], [X1 + 0.01, y, zw]]); }
+    const logs = sampler3(rows);
+    for (let k = 0, m = q(0.2), tries = 0; k < m && tries < m * 4; tries++) { const p = logs(); if (hole(p[0], p[1], p[2])) continue;
+      add(p[0], p[1] + gauss() * 0.018, p[2], 0.055 + R() * 0.02, LOG.map(v => v * (0.55 + 0.25 * R())), 0, 0.45 + p[1] / YR * 0.3); k++; }
+    for (let j = 0; j < 5; j++) { const y = 0.13 + j * 0.25;                                                       // 转角探出的原木头
+      [[X0, Z0], [X0, Z1], [X1, Z0], [X1, Z1]].forEach(([cx, cz]) => { add(cx + Math.sign(cx) * LX, y, cz, 0.085, WOOD, 0, 0.55); add(cx, y, cz + Math.sign(cz) * LX, 0.085, WOOD, 0, 0.55); }); }
+    // 3. 屋顶积雪 + 屋脊一道更亮的雪线
+    for (let k = 0; k < q(0.2); k++) {
       const sg = R() < 0.5 ? -1 : 1, u = R(), v = R(), x = X0 - oh + u * (X1 - X0 + 2 * oh), ze = sg * (hd + oh), ye = YT - 0.12;
       const edge = v < 0.06 || v > 0.96 || u < 0.02 || u > 0.98;
-      add(x, ye + (YR - ye) * v + 0.06 + Math.abs(gauss()) * 0.05, ze * (1 - v), edge ? 0.09 : 0.07, [.72, .8, 1].map(c => c * (edge ? .75 : .52)), 0, 0.55 + v * 0.2);
+      add(x, ye + (YR - ye) * v + 0.06 + Math.abs(gauss()) * 0.05, ze * (1 - v), edge ? 0.09 : 0.07, SNOW.map(c => c * (edge ? .75 : .52)), 0, 0.55 + v * 0.2);
     }
-    const WX0 = -0.75, WX1 = -0.2, WY0 = 0.42, WY1 = 0.92, wmx = (WX0 + WX1) / 2, wmy = (WY0 + WY1) / 2;
-    for (let k = 0; k < q(0.18);) { const x = WX0 + R() * (WX1 - WX0), y = WY0 + R() * (WY1 - WY0); if (Math.abs(x - wmx) < 0.025 || Math.abs(y - wmy) < 0.025) continue; add(x, y, Z1 + 0.02, 0.08, [1, .72, .32].map(v => v * .8), 0.5, 0.8 + R() * 0.1); k++; }   // 暖窗
+    for (let k = 0; k < q(0.02); k++) add(X0 - oh + R() * (X1 - X0 + 2 * oh), YR + 0.1 + Math.abs(gauss()) * 0.03, gauss() * 0.04, 0.09, SNOW.map(c => c * .8), 0, 0.75);
+    // 4. 三扇暖窗（正面、右侧、背面）：十字窗格分成四小格，窗台上一道积雪
+    const pane = (m, u0, u1, v0, v1, put) => { const um = (u0 + u1) / 2, vm = (v0 + v1) / 2;
+      for (let k = 0; k < m;) { const u = u0 + R() * (u1 - u0), v = v0 + R() * (v1 - v0); if (Math.abs(u - um) < 0.025 || Math.abs(v - vm) < 0.025) continue; put(u, v, 0.08, WARM.map(c => c * .8), true); k++; }
+      for (let k = 0; k < 12; k++) put(u0 - 0.04 + (k / 11) * (u1 - u0 + 0.08), v0 - 0.04, 0.07, SNOW.map(c => c * .7), false); };
+    pane(q(0.08), WIN[0], WIN[1], WIN[2], WIN[3], (u, v, sz, c, lit) => add(u, v, Z1 + 0.02, sz, c, lit ? wf(1) : 0, 0.8 + R() * 0.1));
+    pane(q(0.05), SWIN[0], SWIN[1], SWIN[2], SWIN[3], (u, v, sz, c, lit) => add(X1 + 0.02, v, -u, sz, c, lit ? wf(2) : 0, 0.8 + R() * 0.1));
+    pane(q(0.035), BWIN[0], BWIN[1], BWIN[2], BWIN[3], (u, v, sz, c, lit) => add(-u, v, Z0 - 0.02, sz, c, lit ? wf(3) : 0, 0.8 + R() * 0.1));
+    // 5. 屋里几团大而淡的暖光：房子像真的亮着灯、有人在家
+    for (let k = 0; k < 5; k++) add(X0 + 0.4 + R() * (X1 - X0 - 0.8), 0.4 + R() * 0.45, Z0 + 0.35 + R() * (Z1 - Z0 - 0.7), 0.42 + R() * 0.18, [.15, .085, .03], 0, 0.85);
+    // 6. 门：门缝透出一线暖光、小门把手、门上一圈圣诞花环
+    for (let k = 0; k < q(0.012); k++) add(DOOR[1] - 0.035, 0.05 + R() * (DOOR[2] - 0.1), Z1 + 0.015, 0.05, WARM.map(c => c * .6), wf(1), 0.85);
+    add(DOOR[0] + 0.08, 0.48, Z1 + 0.03, 0.07, WARM, wf(1), 0.85);
+    { const wx = (DOOR[0] + DOOR[1]) / 2, wy = 0.7;
+      for (let k = 0; k < 36; k++) { const a = k / 36 * TAU, r = 0.11 + gauss() * 0.012; add(wx + Math.cos(a) * r, wy + Math.sin(a) * r, Z1 + 0.04, 0.055, R() < 0.18 ? [1, .3, .35] : [.25, .85, .45].map(v => v * .7), wf(1), 0.85); }
+      for (let k = 0; k < 6; k++) add(wx + (k % 3 - 1) * 0.03, wy - 0.12 - (k > 2 ? 0.03 : 0), Z1 + 0.05, 0.06, [1, .3, .35], wf(1), 0.85); }
+    // 7. 烟囱
     const chx = 0.5, chz = -0.3, cw = 0.13, cy0 = YT + 0.55, cy1 = YR + 0.35;
     const ch = sampler3([[[chx - cw, cy0, chz - cw], [chx - cw, cy1, chz - cw]], [[chx + cw, cy0, chz - cw], [chx + cw, cy1, chz - cw]], [[chx - cw, cy0, chz + cw], [chx - cw, cy1, chz + cw]], [[chx + cw, cy0, chz + cw], [chx + cw, cy1, chz + cw]],
       [[chx - cw, cy1, chz - cw], [chx + cw, cy1, chz - cw]], [[chx - cw, cy1, chz + cw], [chx + cw, cy1, chz + cw]], [[chx - cw, cy1, chz - cw], [chx - cw, cy1, chz + cw]], [[chx + cw, cy1, chz - cw], [chx + cw, cy1, chz + cw]]]);
-    for (let k = 0; k < q(0.06); k++) { const p = ch(); add(p[0], p[1], p[2], 0.065, [.7, .5, .34].map(v => v * .5), 0, 0.7); }
-    for (let k = 0; k < q(0.11); k++) {                // 屋檐下一串彩灯
-      const b = (R() * 14) | 0, x = X0 - oh + (b + 0.5) / 14 * (X1 - X0 + 2 * oh), sag = Math.sin(((b + 0.5) / 2) % 1 * PI) * 0.06, c = LIGHTS[b % 5];
-      add(x + gauss() * 0.025, YT - 0.2 - sag + gauss() * 0.025, Z1 + oh + gauss() * 0.02, 0.08, c.map(v => v * .85), 0, 0.85);
+    for (let k = 0; k < q(0.04); k++) { const p = ch(); add(p[0], p[1], p[2], 0.065, [.7, .5, .34].map(v => v * .5), 0, 0.7); }
+    // 8. 前后屋檐各一串彩灯
+    for (let k = 0; k < q(0.09); k++) {
+      const back = R() < 0.38, b = (R() * 14) | 0, x = X0 - oh + (b + 0.5) / 14 * (X1 - X0 + 2 * oh), sag = Math.sin(((b + 0.5) / 2) % 1 * PI) * 0.06, c = LIGHTS[(b + (back ? 2 : 0)) % 5];
+      add(x + gauss() * 0.025, YT - 0.2 - sag + gauss() * 0.025, (back ? -1 : 1) * (hd + oh) + gauss() * 0.02, 0.08, c.map(v => v * .85), 0, 0.85);
     }
-    return {chim: [chx, cy1 + 0.05, chz], win: [wmx, wmy, Z1 + 0.25], box: [X0, X1, Z0, Z1]};
+    // 9. 墙脚一圈积雪（门口扫开一条路）
+    for (let k = 0, m = q(0.05); k < m;) {
+      const side = (R() * 4) | 0, t = R(), d = 0.04 + Math.pow(R(), 1.6) * 0.3;
+      let x, z; if (side === 0) { x = X0 + t * (X1 - X0); z = Z1 + d; } else if (side === 1) { x = X0 + t * (X1 - X0); z = Z0 - d; } else if (side === 2) { x = X0 - d; z = Z0 + t * (Z1 - Z0); } else { x = X1 + d; z = Z0 + t * (Z1 - Z0); }
+      if (side === 0 && x > DOOR[0] - 0.05 && x < DOOR[1] + 0.05) continue;
+      add(x, Math.max(0, 0.2 - d * 0.55) * R() + 0.02, z, 0.07, SNOW.map(c => c * (0.45 + 0.2 * R())), 0.1, 0.4); k++;
+    }
+    // 10. 窗和门的暖光洒在门前、侧面的雪地上
+    for (let k = 0; k < q(0.05); k++) {
+      const front = R() < 0.72, d = Math.pow(R(), 0.8), src = R() < 0.55 ? WIN : [DOOR[0], DOOR[1]];
+      const w = (src[1] - src[0]) * (1 + d * 1.6), c0 = (src[0] + src[1]) / 2, fade = (1 - d) * (0.55 + 0.45 * R());
+      const u = c0 + (R() - 0.5) * w, along = 0.08 + d * 1.1, col = [.55, .34, .12].map(v => v * fade);
+      if (front) add(u, 0.02, Z1 + along, 0.08, col, 0, 0.85); else add(X1 + along, 0.02, -((SWIN[0] + SWIN[1]) / 2 + (R() - 0.5) * 0.6 * (1 + d * 1.6)), 0.08, col, 0, 0.85);
+    }
+    // 11. 左墙外的一垛柴火（一个个原木截面小圆）
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 5 - j; i++) {
+      const cz = -0.45 + (i + j * 0.5) * 0.17, cy = 0.08 + j * 0.15;
+      for (let k = 0; k < 10; k++) { const a = k / 10 * TAU; add(X0 - 0.2, cy + Math.sin(a) * 0.07, cz + Math.cos(a) * 0.07, 0.05, [.78, .52, .32].map(v => v * .75), 0, 0.5); }
+      add(X0 - 0.21, cy, cz, 0.05, [.9, .7, .45].map(v => v * .5), 0, 0.5);
+    }
+    return {chim: [chx, cy1 + 0.05, chz], win: [(WIN[0] + WIN[1]) / 2, (WIN[2] + WIN[3]) / 2, Z1 + 0.25], box: [X0, X1, Z0, Z1]};
   }
 
   /* ---------- 极光雪原：起伏的雪地、松树、亮着暖窗的小木屋 ---------- */
@@ -1687,7 +1748,7 @@ const SX = (() => {
     const CX = 0.7, CZ = -0.6;
     const raw = (x, z) => -3.3 + 0.3 * Math.sin(x * 0.45 + 1.3) * Math.cos(z * 0.38 - 0.4) + 0.16 * Math.sin(x * 0.9 - z * 0.7);
     const gb = raw(CX, CZ), gh = (x, z) => gb + (raw(x, z) - gb) * smooth(1.6, 3.0, Math.hypot(x - CX, z - CZ));
-    const cab = buildCabin((x, y, z, s, c, f, dl) => add(x + CX, y + gb, z + CZ, s * 1.15, c.map(v => Math.min(1, v * 1.35)), f, dl), q(0.163));
+    const cab = buildCabin((x, y, z, s, c, f, dl) => add(x + CX, y + gb, z + CZ, s * 1.15, c.map(v => Math.min(1, v * 1.35)), f, dl), q(0.21), true);   // 小木屋粒子从 16% 提到 21%，补墙、窗、雪与暖光
     NIGHT_CHIM = [cab.chim[0] + CX, cab.chim[1] + gb, cab.chim[2] + CZ];
     const [X0, X1, Z0, Z1] = [cab.box[0] + CX, cab.box[1] + CX, cab.box[2] + CZ, cab.box[3] + CZ];
     const TREES = [[-4.2, -2.2, 0.46], [-2.6, -4.6, 0.34], [3.9, -3.4, 0.5], [5.6, -0.4, 0.32], [-5.8, 0.8, 0.3], [2.0, -6.0, 0.4], [-1.0, -6.4, 0.3], [-3.2, 2.2, 0.24], [4.4, 2.6, 0.22]];
@@ -1700,7 +1761,7 @@ const SX = (() => {
         add(tx + Math.cos(a) * r, base + h * HT * s, tz + Math.sin(a) * r, 0.095 + R() * 0.05, c, 0, 0.3 + h * 0.4 + R() * 0.1);
       }
     });
-    for (let k = 0, n = q(0.4); k < n;) {                // 雪地（偶尔一颗亮晶晶的）
+    for (let k = 0, n = q(0.36); k < n;) {               // 雪地（偶尔一颗亮晶晶的）
       const a = R() * TAU, r = Math.sqrt(R()) * 9, x = Math.cos(a) * r, z = Math.sin(a) * r;
       if (x > X0 - 0.1 && x < X1 + 0.1 && z > Z0 - 0.1 && z < Z1 + 0.1) continue;
       const f = 1 - r / 9.5, sp = R() < 0.06;
@@ -1708,8 +1769,9 @@ const SX = (() => {
       k++;
     }
     while (add.n() < NP) { const a = R() * TAU, r = Math.sqrt(R()) * 8, x = Math.cos(a) * r, z = Math.sin(a) * r; add(x, gh(x, z) + 0.4 + R() * 7, z, 0.04 + R() * 0.04, [.55, .6, .78].map(v => v * .35), 0, R()); }
-    const wp = [cab.win[0] + CX, cab.win[1] + gb, cab.win[2] + CZ];
-    halo(S, wp, 1.6, [.55, .35, .12], wp, 4.2, [.1, .06, .025], 0.85);
+    const wp = [cab.win[0] + CX, cab.win[1] + gb, cab.win[2] + CZ], hc = [CX, gb + 0.75, CZ];
+    halo(S, wp, 1.4, [.5, .32, .11], hc, 4.2, [.1, .06, .025], 0.85);
+    S.col[C0 * 4 + 3] = 0.511;                           // 窗前小光晕带“正面窗”标记：从背后看不会透出来
     return S;
   }
 
