@@ -1,0 +1,22 @@
+# 依赖与构建产物
+node_modules/
+dist/
+target/
+
+# 二进制与大文件（参考视频等素材放 D:\空间\项目\christmas\，不进这个公开仓库）
+*.exe
+*.zip
+*.mp4
+*.mov
+*.webm
+
+# 密钥与凭据
+*.pem
+private.key
+*.credential.xml
+.env*
+
+# 系统文件
+.DS_Store
+Thumbs.db
+desktop.ini
