@@ -102,7 +102,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:b
 #nextPips i{display:block;width:6px;height:6px;border-radius:50%;border:1px solid rgba(255,215,140,.6)}
 #nextPips i.on{background:#ffd88e;border-color:#ffd88e;box-shadow:0 0 7px rgba(255,210,130,.95)}
 .next{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;padding:0 16px}
-.next button{display:none;border:1px solid rgba(122,240,255,.35);background:rgba(10,10,30,.35);color:#9af3ff;font:12px/1 inherit;
+.next button{display:none;border:1px solid rgba(122,240,255,.35);background:rgba(10,10,30,.35);color:#9af3ff;font:inherit;font-size:12px;line-height:1;
   letter-spacing:.2em;padding:12px 18px;border-radius:999px;cursor:pointer;pointer-events:none}
 .next.withbtn button{display:inline-block}
 .flash{position:fixed;inset:0;z-index:6;pointer-events:none;opacity:0;
@@ -194,8 +194,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:b
 .dots .skip.spinRep .skIco{animation:none}
 /* 开场提示：自动播放中 · 轻点切换 · 可旋转 · 放大缩小（淡雅字色，1.8s 后缓缓淡入，短暂停留后快速淡出） */
 .ahint{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 4vh + 26px);text-align:center;pointer-events:none;z-index:3;
-  font-size:12px;letter-spacing:.2em;text-indent:.2em;color:rgba(244,239,253,.4);opacity:0;transition:opacity .55s ease-out}
-.ahint.on{opacity:1;transition:opacity 1.8s ease}
+  font-size:12px;letter-spacing:.2em;text-indent:.2em;color:rgba(244,239,253,.4);opacity:0;transition:opacity 2.2s ease}
+.ahint.on{opacity:1;transition:opacity 1.6s ease}
+.ahint.quick{transition:opacity .55s ease-out}
 
 /* 水晶球底座刻字（B 加强版）：雾里浮现、顺着底座轻弯轻刻、底下一道细光展开、流光微光、十字星芒与细碎亮片 */
 .plaque{position:fixed;left:0;top:0;width:100%;height:100%;z-index:2;pointer-events:none;opacity:0;filter:blur(7px);transform:translateY(4px);
@@ -304,11 +305,11 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:b
 .panel label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
 .panel label.chk{display:flex;align-items:center;gap:10px;margin-top:14px;color:var(--ink);font-size:13.5px;cursor:pointer;user-select:none}
 .panel label.chk input{width:17px;height:17px;flex:none;accent-color:var(--cyan);cursor:pointer}
-.panel input,.panel textarea{width:100%;padding:11px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:#07061a;color:var(--ink);font:16px/1.5 inherit;outline:none}
+.panel input,.panel textarea{width:100%;padding:11px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:#07061a;color:var(--ink);font:inherit;font-size:16px;line-height:1.5;outline:none}
 .panel input:focus,.panel textarea:focus{border-color:var(--cyan)}
 .panel textarea{min-height:110px;resize:vertical}
 .row{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
-.btn{flex:1;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid rgba(122,240,255,.5);background:rgba(122,240,255,.12);color:var(--cyan);font:15px inherit;cursor:pointer}
+.btn{flex:1;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid rgba(122,240,255,.5);background:rgba(122,240,255,.12);color:var(--cyan);font:inherit;font-size:15px;cursor:pointer}
 .btn.ghost{border-color:rgba(255,255,255,.2);background:none;color:var(--muted)}
 .out{margin-top:14px;display:none}
 .out.on{display:block}
@@ -357,7 +358,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:b
   </svg>
 </div>
 
-<div class="title" id="title"><h1>Merry Christmas</h1><p id="subtitle">2026 · 圣诞快乐</p></div>
+<div class="title" id="title"><h1>Merry Christmas</h1><p id="subtitle">圣诞快乐</p></div>
 <div class="wish" id="wish"></div>
 <div class="cap out" id="cap"></div>
 <div class="next" id="next"><span id="nextGlow"></span><span id="nextTxt"></span><span id="nextPips"></span></div>
@@ -518,6 +519,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:b
    链接参数写法：index.html?n=小鹿&from=阿杰&msg=第一句|第二句（旧的 name= / to= 也兼容）
    寄语会分到每一页当字幕：最后一句永远留在最后一页（星河）
    ===================================================================== */
+// 年份按当前日期自动计算：2~12 月打开 → 今年圣诞 + 明年新年；1 月打开 → 仍算刚过去的圣诞季（去年圣诞 + 今年新年）
+const NOW_D = new Date(), XMAS_Y = NOW_D.getMonth() < 1 ? NOW_D.getFullYear() - 1 : NOW_D.getFullYear(), NEW_Y = XMAS_Y + 1;
 const CONFIG = {
   name: '',              // 默认不带名字；正式发给某人时在链接里写 ?n=对方的名字
   from: '',
@@ -530,8 +533,8 @@ const CONFIG = {
   sparkTurn: '轮到你了 · 按住屏幕写一写',            // 示范之后的提示
   globeHint: '左右划一划，或者轻点玻璃 ✦',           // 水晶球页
   globeLine: '',                                     // “冬日可爱，四时皆好”移至最后一页优先祝福，不再留在水晶球页
-  newYear: '2027',                                   // 倒数之后出现的年份
-  newYearLine: '2027，祝你事事都顺',                // 新年页（2027）顶部的小字
+  newYear: String(NEW_Y),                            // 倒数之后出现的年份（自动计算）
+  newYearLine: NEW_Y + '，祝你事事都顺',             // 新年页顶部的小字（年份自动计算）
   wishHint: '多次点击屏幕，许下心愿 ✦',              // 最后一页（星河）的提示
   finaleLine: '愿望都收到啦 ✦ 愿你所愿皆所得',   // 许满 4 个愿后的彩蛋
   priorityBlessings: ['越来越美', '永远 18', '天天开心', '万事顺意', '勇敢有趣', '自由自在', '冬日可爱，四时皆好'],   // 高优先级祝福（连同动态带名字祝福共 8 条）：最先随机出现
@@ -580,7 +583,7 @@ if (!LINES.length) LINES = CONFIG.lines;
 // 以逗号结尾、话还没说完的一行，和下一行放在同一页，不把一句话拆到两页去
 const PL = [[], [], [], [], [], [], [], [], []];
 {
-  const slots = [0, 4, 6, 7, 3], groups = [];   // 圣诞树 → 烟花 → 水晶球 → 2027 → 仙女棒
+  const slots = [0, 4, 6, 7, 3], groups = [];   // 圣诞树 → 烟花 → 水晶球 → 新年 → 仙女棒
   LINES.forEach(l => { const g = groups[groups.length - 1]; if (g && /[，,、；;：:]$/.test(g[g.length - 1])) g.push(l); else groups.push([l]); });
   const last = groups.pop();
   groups.forEach((g, i) => PL[slots[i % slots.length]].push(...g));
@@ -588,7 +591,7 @@ const PL = [[], [], [], [], [], [], [], [], []];
 }
 document.title = '圣诞快乐';
 const $ = id => document.getElementById(id);
-const SUB_NAMED = TO ? TO + ' · 2026 圣诞快乐' : '2026 · 圣诞快乐', SUB_PLAIN = '2026 · 圣诞快乐';
+const SUB_PLAIN = XMAS_Y + ' · 圣诞快乐', SUB_NAMED = TO ? TO + ' · ' + XMAS_Y + ' 圣诞快乐' : SUB_PLAIN;
 $('subtitle').textContent = SUB_NAMED;
 const R = Math.random, TAU = Math.PI * 2, PI = Math.PI;
 (function coverSky() {                       // 封面背后：满天星星的夜空 + 淡紫光晕 + 几颗十字星芒；0.4 秒后星河从后面浮现
@@ -672,6 +675,7 @@ void main(){
   p.y += b*1.2*(aParam.x-0.5)*(uBulge/0.45);
   float snBlush = 0.0;
   float snBtn = 0.0;
+  float snBody = 0.0;
   if (uSnow.x > 0.001 && hero > 0.5) {             // 雪人灵动演出：平时轻盈悬浮呼吸，穿插 Q 弹小跳 / 俏皮歪头 / 轻抖雪花 + 背后双星环反向慢旋 + 腮红/星芒纽扣呼吸
     float rBg = length(p.xy - vec2(0.0, -0.08));
     float bgR = step(2.45, rBg) * step(p.z, -0.60);
@@ -695,6 +699,13 @@ void main(){
       float cb = cos(uSnow2.x), sb = sin(uSnow2.x);
       vec3 animP = vec3(bq.x * cb - bq.y * sb, y0 + bq.x * sb + bq.y * cb + uSnow.y, q.z * uSnow.z);
       p = mix(p, animP, bodyM);
+      snBody = bodyM;
+      if (abs(aCTo.w - 0.19) < 0.004 && bodyM > 0.5) {   // 球形轮廓：亮白勾边始终转向镜头，从任何角度看都是圆的，不会侧面变成一条线
+        vec3 cdir = vec3(uView[0][2], uView[1][2], uView[2][2]);
+        float ph = atan(cdir.x, cdir.z), c1 = cos(ph), s1 = sin(ph);
+        p.xz = vec2(p.x*c1 + p.z*s1, -p.x*s1 + p.z*c1);
+        snBody = 0.0;                                   // 轮廓不参与背面隐去
+      }
       float isCheek = smoothstep(0.55, 0.72, abs(aTo.x)) * (1.0 - smoothstep(1.06, 1.25, abs(aTo.x)))
                     * smoothstep(0.36, 0.50, aTo.y) * (1.0 - smoothstep(0.72, 0.86, aTo.y)) * step(0.75, aTo.z);
       snBlush = isCheek * uSnow2.w * uSnow.x;
@@ -730,6 +741,14 @@ void main(){
     ripGlow = min(1.0, rw)*uRipOn*hero;
   }
   vec4 mv = uView*vec4(p,1.0);
+  float snOcc = 1.0;
+  if (snBody > 0.001) {                             // 雪人“半透明雪团”遮挡：正对/背对镜头的表面细节（五官、纽扣、后背飘带）转到背面时柔和隐去，轮廓边缘始终明亮
+    vec3 sc = vec3(0.0, p.y > 0.18 ? 0.96 : -1.24, 0.0);
+    vec3 sn = normalize(p - sc + vec3(0.0, 0.0, 0.0001));
+    float sw = smoothstep(0.35, 0.65, abs(sn.z));
+    float sf = smoothstep(-0.3, 0.25, (uView*vec4(sn, 0.0)).z);
+    snOcc = mix(1.0, mix(0.16, 1.0, sf), sw*snBody*clamp(uSnow.x, 0.0, 1.0));
+  }
   float depth = max(0.1, -mv.z);
   float tw = 0.55 + 0.45*sin(uTime*(1.2+aParam.x*2.5) + aParam.x*40.0);
   vec4 col = mix(aCFrom, aCTo, e);
@@ -744,7 +763,7 @@ void main(){
   float isStar = hero*step(0.85, aParam.z);         // 树顶的星星（和它的光晕）
   float litF = 1.0 + (uStarLit*0.35 + uLitWave*1.5)*isStar*uLitOn;   // 星星一直亮着；点一下更亮，并且闪一下
   vColor = (col.rgb*rip*flow*(1.0 + uGlow*hero)*litF*(1.0 + ripGlow*2.4)*(1.0 + uBeat*0.45*step(0.2, aKind)*hero)*(1.0 + 0.32*snBtn)) + vec3(0.35, 0.08, 0.22)*snBlush;   // 彩灯跟着音乐闪；雪人腮红/星芒纽扣柔光呼吸
-  vAlpha = (0.45+0.55*tws)*fog*mix(1.0, uEnv, env)*uDim*mix(1.0, uHeroA, hero);   // 封面：星河慢慢浮现
+  vAlpha = (0.45+0.55*tws)*fog*mix(1.0, uEnv, env)*uDim*mix(1.0, uHeroA, hero)*snOcc;   // 封面：星河慢慢浮现；雪人背面细节柔和隐去
 }`;
 const FS_GLOW = `
 precision mediump float;
@@ -1451,7 +1470,7 @@ const SX = (() => {
         const rr = 0.985 + gauss() * 0.024, x = ca * BELLY[3] * rr, y = BELLY[1] + sa * BELLY[4] * flat * rr;
         if (y > -0.4) continue;                                                          // 腰部留给宽粉围巾
         const z = gauss() * 0.24, sp = R() < 0.16;
-        A(x, y, z, sp ? 0.125 + R() * 0.035 : 0.072 + R() * 0.038, sp ? [.76, .95, 1] : [.95, .97, 1], 0.18);
+        A(x, y, z, sp ? 0.125 + R() * 0.035 : 0.072 + R() * 0.038, sp ? [.76, .95, 1] : [.95, .97, 1], 0.19);   // flow 0.19：轮廓标记，着色器让它始终正对镜头
         break;
       }
     }
@@ -1463,7 +1482,7 @@ const SX = (() => {
         const lxH = (x - hx0) * hc + (y - hy0) * hs, lyH = -(x - hx0) * hs + (y - hy0) * hc;
         if (lyH > 0.04 && Math.abs(lxH) < 1.15) continue;                                // 右上头顶留给圣诞帽
         const z = gauss() * 0.22, sp = R() < 0.18;
-        A(x, y, z, sp ? 0.12 + R() * 0.035 : 0.072 + R() * 0.036, sp ? [.72, .94, 1] : [.95, .97, 1], 0.18);
+        A(x, y, z, sp ? 0.12 + R() * 0.035 : 0.072 + R() * 0.036, sp ? [.72, .94, 1] : [.95, .97, 1], 0.19);
         break;
       }
     }
@@ -1570,6 +1589,32 @@ const SX = (() => {
       const d = sphereDir(), rr = 0.32 * (k < m * 0.55 ? 0.88 + 0.14 * R() : 0.3 + 0.65 * Math.cbrt(R()));
       A(pomC[0] + d[0] * rr, pomC[1] + d[1] * rr, pomC[2] + d[2] * rr, 0.095 + R() * 0.035, [1, .98, 1], 0.18);
     }
+    // 5b. 后背立体感：背面半球一层贴着轮廓的柔光星尘壳（越靠边越密，正面看只加厚轮廓、脸部仍干净）+ 背后右侧围巾结与两条垂下的飘带
+    const ringZone = (x, y, z) => z <= -0.6 && Math.hypot(x, y + 0.08) >= 2.4;             // 着色器把这一区当作背后旋转光环，雪人身上的粒子要避开
+    for (let k = 0, m = q(0.07); k < m; k++) {
+      const isH = k < m * 0.4, B = isH ? HEAD : BELLY;
+      const dz = -Math.pow(R(), 1.7) * 0.9, a = R() * TAU, sr = Math.sqrt(1 - dz * dz), f = 0.975 + gauss() * 0.018;
+      const x = B[0] + sr * Math.cos(a) * B[3] * f, y = B[1] + sr * Math.sin(a) * B[4] * f, z = B[2] + dz * B[5] * f;
+      if (y > -0.44 && y < 0.18) continue;                                                // 腰部是围巾
+      if (isH) { const lxH = (x - hx0) * hc + (y - hy0) * hs, lyH = -(x - hx0) * hs + (y - hy0) * hc; if (lyH > 0.05 && Math.hypot(lxH, z) < 1.15) continue; }
+      else if (y < -2.74) continue;
+      if (ringZone(x, y, z)) continue;
+      const rim = 1 - Math.abs(dz), sp = R() < 0.1;
+      A(x, y, z, sp ? 0.1 + R() * 0.03 : 0.058 + R() * 0.03, sp ? [.72, .92, 1] : [.82, .88, 1].map(v => v * (0.3 + 0.32 * rim + R() * 0.12)), 0.16);
+    }
+    const KN = [0.74, -0.12, -1.6];                                                      // 背后右侧的围巾结
+    for (let k = 0; k < 70; k++) { const d = sphereDir(), rr = 0.2 * (k < 42 ? 0.9 + 0.12 * R() : Math.cbrt(R())); A(KN[0] + d[0] * rr * 1.15, KN[1] + d[1] * rr, KN[2] + d[2] * rr * 0.7, k < 42 ? 0.08 : 0.066, k < 42 ? [1, .55, .88] : [.8, .26, .6].map(c => c * 0.7), 0.14); }
+    A(KN[0], KN[1], KN[2] - 0.05, 0.42, [.2, .05, .16], 0);
+    const backZ = (x, y) => -Math.sqrt(Math.max(0.2, 1 - Math.pow(x / BELLY[3], 2) - Math.pow((y - BELLY[1]) / BELLY[4], 2))) * BELLY[5] - 0.12;
+    [[0.62, 0.95, 0.9], [0.86, 1.3, 0.72]].forEach(([x0, x1, len], ti) => {               // 两条宽扁飘带顺着后背垂下，末端微微外撇
+      for (let k = 0, m = q(0.016); k < m; k++) {
+        const edge = k < m * 0.55, side = k % 3, t = edge && side === 2 ? 1 : Math.pow(R(), 0.9);   // 勾边：左右两条长边 + 末端一道
+        const u = edge && side < 2 ? (side ? 0.5 : -0.5) : R() - 0.5, w = 0.2 + 0.05 * t;
+        const x = x0 + (x1 - x0) * t + u * w, y = KN[1] - 0.12 - t * len, z = backZ(x, y) + (edge ? gauss() * 0.015 : (R() - 0.5) * 0.04);
+        A(x, y, z, edge ? 0.08 : 0.066, edge ? [1, .52, .86].map(c => c * 0.85) : [.84, .26, .6].map(c => c * (0.5 + 0.3 * R())), 0.14);
+      }
+      for (let k = 0; k < 3; k++) { const t = 0.2 + k * 0.3, x = x0 + (x1 - x0) * t, y = KN[1] - 0.12 - t * len; A(x, y, backZ(x, y) - 0.04, 0.4, [.18, .04, .14], 0); }
+    });
     // 6. 背后极细双层光环（外圈冰蓝 + 内圈淡粉）与几颗细腻小星芒（还原参考图氛围）
     const RING_C = [0, -0.08, -0.78];
     for (let k = 0; k < 160; k++) {
@@ -2574,8 +2619,8 @@ function frame(now) {
     if (!spOn && !drag.on && !spStrokes.length) {          // 自动进入下一幕：只在手指离开屏幕时才算，写字的时候绝不切走
       if (spNextAt && now > spNextAt && now > capDoneAt + 1.0) spGoNext();
       else if (!spWrote && !spLive && spTurnAt) {
-        if (now - spTurnAt > 9.1 && !demoGone) demoGone = true;                               // 一直没写：示范星稳稳留在夜空陪伴约 9.1 秒，临近切烟花前 0.9 秒再柔和淡出
-        if (now - spTurnAt > 10.0) spGoNext();                                                // “轮到你了”出现 10 秒后自动绽放烟花（给足看清与起笔时间）
+        if (now - spTurnAt > 6.2 && !demoGone) demoGone = true;                               // 一直没写：示范星在夜空停留约 6.2 秒，临近切烟花前 0.8 秒再柔和淡出
+        if (now - spTurnAt > 7.0) spGoNext();                                                 // “轮到你了”出现 7 秒后自动绽放烟花（原 10 秒，缩短等待）
       }
     }
   }
@@ -3848,7 +3893,7 @@ function ignite() {
     autoAt = nowS() + 3.8;
   }, 650);
 }
-/* ---- 新年：不倒数，直接用星光拼出 2027 ---- */
+/* ---- 新年：不倒数，直接用星光拼出新年年份 ---- */
 function startCount() {
   T(0, () => {
     goTo('yr', 0.75, 'count'); yearChime(); wish(CONFIG.newYearLine, 5500);
@@ -3865,8 +3910,20 @@ function startDive(manual) {              // 雪落定后：镜头一路推进�
   T(1580, () => {
     diveT0 = 0; gA = 0; gPres = 0; cam.vel = 0;
     const c = CINE.count(0); camZ = c.zoom; cam.pitch = c.pitch; camTY = c.ty || 0; cam.yaw = Math.round(cam.yaw / TAU) * TAU;
+    burstOutOfGlobe();                     // 白光最亮的一刻：把球里的粒子散成满天星尘，白光退去后直接看到星尘汇聚成新年年份（不再闪回小水晶球）
     goPage(page + 1);
   });
+}
+function burstOutOfGlobe() {
+  const el = $('ped'), pt = el.style.transition;         // 底座立刻隐去，不在白光退去后残影淡出
+  el.style.transition = 'none'; el.classList.remove('on'); pedOn = false; void el.offsetWidth; el.style.transition = pt;
+  for (let i = 0; i < NH; i++) {
+    const o = i * 16, d = sphereDir(), r = 6 + Math.pow(R(), 0.6) * 10, k = 0.45 + R() * 0.45;
+    const x = d[0] * r, y = d[1] * r * 0.75 + 0.6, z = d[2] * r;
+    dyn[o] = dyn[o + 4] = x; dyn[o + 1] = dyn[o + 5] = y; dyn[o + 2] = dyn[o + 6] = z;
+    dyn[o + 12] = 0.78 * k; dyn[o + 13] = 0.86 * k; dyn[o + 14] = 1.0 * k;           // 星尘色：淡淡冰蓝白
+  }
+  morph = 1;                                             // 让 goTo 把“此刻位置”取成散开的星尘
 }
 let gSpinT0 = 0, gSpinY0 = 0, gSpinY1 = 0;
 function globeSpin() {                    // 自动转一整圈：先慢后快再慢，停下来时精准停在正面（左树/中屋/右雪人）
@@ -3992,7 +4049,7 @@ function liftStrokes() {               // 停笔后：写下的笔画升上夜�
   if (spPhase === 1) {                   // 五角星起飞升空时：顶部文案同步柔和淡出不挡星星；等星星稳稳落位且顶文淡尽（1.35s 后）再浮现底部“轮到你了”
     spPhase = 2;
     clearTimeout(wishTimer); $('wish').classList.remove('on');
-    if (!spWrote) T(1350, () => { if (cur === 'spark' && !spOn && !spWrote && !spTurnAt) { hintCycle(CONFIG.sparkTurn, 1, 7800); spTurnAt = nowS(); } });
+    if (!spWrote) T(1350, () => { if (cur === 'spark' && !spOn && !spWrote && !spTurnAt) { hintCycle(CONFIG.sparkTurn, 1, 5600); spTurnAt = nowS(); } });
   }
   if (spWrote) {                         // TA 的字升成星座（约 1.9 秒）后稳停约 2.3 秒确认不写了，再放礼花庆祝
     spReadyAt = nowS();
@@ -4268,14 +4325,14 @@ function stepDots() {                     // 底部进度条：当前这一幕�
   if (pr > dotP + 0.002 || (pr >= 1 && dotP < 1)) { dotP = pr; DOTS[di].querySelector('b').style.width = (pr * 100).toFixed(1) + '%'; }
 }
 let ahintTimer = 0;
-function stopAhint() { clearTimeout(ahintTimer); ahintTimer = 0; $('ahint').classList.remove('on'); }
-function startAhint(delay) {              // 第一页开场提示：约 1.8 秒后缓缓淡入，短暂停留后快速淡出，只提示一次不再循环
+function stopAhint() { clearTimeout(ahintTimer); ahintTimer = 0; const a = $('ahint'); if (a.classList.contains('on')) a.classList.add('quick'); a.classList.remove('on'); }   // 被点击或切页打断：快速收起
+function startAhint(delay) {              // 第一页开场提示：约 3.6 秒后缓缓淡入，停留约 2.6 秒，再用 2.2 秒慢慢淡出，只提示一次不再循环
   stopAhint();
   ahintTimer = setTimeout(() => {
     if (page !== 0 || touched) { stopAhint(); return; }
-    $('ahint').classList.add('on');
-    ahintTimer = setTimeout(() => { $('ahint').classList.remove('on'); ahintTimer = 0; }, 4200);
-  }, delay == null ? 1800 : delay);
+    $('ahint').classList.remove('quick'); $('ahint').classList.add('on');
+    ahintTimer = setTimeout(() => { $('ahint').classList.remove('on'); ahintTimer = 0; }, 1600 + 2600);   // 淡入 1.6s + 停留 2.6s，之后自然淡出
+  }, delay == null ? 3600 : delay);
 }
 function onTap(cx, cy) {
   if (!opened || page < 0) return;
@@ -4559,7 +4616,7 @@ function open() {
   $('cover').classList.add('gone');
   startMusic();
   goTo('tree', 0.28); page = 0; lastSwitch = nowS();                   // 星河散开、旋转着聚成圣诞树
-  startAhint(1800);                                                     // 真正打开进入第 1 幕圣诞树后 1.8s 再淡入提示，避免外部浏览器封面停留期间被提前走完
+  startAhint(3600);                                                     // 真正打开进入第 1 幕圣诞树、画面稳定后（约 3.6s）再淡入提示，避免一打开就出字
   setTimeout(() => {
     if (TO) document.title = SUB_NAMED;                                // 传了名字参数时（约第 2 秒）切换网页标题并保持；未传名字则保持「圣诞快乐」
     if (page === 0) $('title').classList.add('on');
