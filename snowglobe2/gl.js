@@ -89,7 +89,7 @@ void main(){
   gl_FragColor=vec4(col,1.);
 }`;
 
-  /* 笔触：沿 3D 曲线在屏幕空间展开成带状，按组进度“画”出来；颜色随主题波前从下往上变换
+  /* 笔触：沿 3D 曲线在屏幕空间展开成带状，按组进度“画”出来；颜色随主题波前从树顶往下变换
      分组 0~7 在水晶球里（随球摇晃，5 除外）；8~11 是球外的冰湖世界（固定不动，远处罩一层夜雾） */
   const VS_STROKE = `
 attribute vec3 aPos;attribute vec3 aTan;attribute vec4 aSU;attribute vec4 aCA;attribute vec4 aCB;attribute vec4 aM;attribute vec2 aM2;
@@ -105,10 +105,10 @@ void main(){
   P.z+=cos(uT*.9+aPos.y*.6+aSU.w*4.)*sw*.05;
   vec3 T=aTan;
   if(gi!=5&&gi<8){P=(uModel*vec4(P,1.)).xyz;T=(uModel*vec4(T,0.)).xyz;}
-  float h01=clamp(aPos.y/12.,0.,1.);
+  float h01=1.-clamp(aPos.y/12.,0.,1.);
   float tm=clamp((uTheme*1.5-h01)/.5,0.,1.);
   float wf=exp(-pow((uTheme*1.5-h01-.25)*6.,2.))*sin(3.14159*clamp(uTheme,0.,1.));
-  vec3 col=mix(aCA.rgb,aCB.rgb,tm)*(1.+wf*.9)+vec3(1.,.85,.9)*wf*.12;
+  vec3 col=mix(aCA.rgb,aCB.rgb,tm)*(1.+wf*.5)+vec3(1.,.85,.9)*wf*.08;
   float al=mix(aCA.a,aCB.a,tm);
   float wid=mix(aSU.z,aM2.y,tm);
   vec4 c0=uVP*vec4(P,1.);vec4 c1=uVP*vec4(P+T*.04,1.);
@@ -164,7 +164,7 @@ void main(){
 varying vec2 vUV;
 uniform sampler2D uScene,uBlur,uText;
 uniform mat4 uInvVP,uVP;uniform vec3 uCam,uGC;uniform float uGR,uPxA,uT;uniform vec2 uRes;
-uniform vec4 uFx;uniform vec4 uTx;
+uniform vec4 uFx;uniform vec4 uTx;uniform float uShine;
 void main(){
   vec3 col=texture2D(uScene,vUV).rgb;vec3 bl=texture2D(uBlur,vUV).rgb;
   vec4 wp=uInvVP*vec4(vUV*2.-1.,1.,1.);wp.xyz/=wp.w;
@@ -210,6 +210,11 @@ void main(){
       float arc=dot(N,normalize(vec3(-.62,.52,.6)));
       float band=smoothstep(.80,.86,arc)*(1.-smoothstep(.88,.95,arc));
       col+=vec3(1.)*(sp+band*.1)*m*out1;
+      // 擦亮玻璃：一道斜着扫过球面的亮光（uShine 从 0 走到 1）
+      if(uShine>0.&&uShine<1.){
+        float sx=dot(N.xy,vec2(.8,.6))-(uShine*3.-1.5);
+        col+=vec3(1.,.97,.98)*(exp(-sx*sx*90.)*.55+exp(-sx*sx*7.)*.1)*m*out1*sin(3.14159*uShine);
+      }
     }
   }
   col+=max(bl-.6,0.)*uFx.z*1.4;
@@ -426,6 +431,7 @@ void main(){
     gl.uniform2f(p.u.uRes, W, H);
     gl.uniform4fv(p.u.uFx, F.fx);
     gl.uniform4fv(p.u.uTx, F.tx);
+    if (p.u.uShine) gl.uniform1f(p.u.uShine, F.shine == null ? -1 : F.shine);
     fullscreen();
     gl.enable(gl.BLEND);
     gl.activeTexture(gl.TEXTURE0);

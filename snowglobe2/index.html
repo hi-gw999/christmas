@@ -5,47 +5,51 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0b0809">
 <title>玻璃球里的冬天</title>
-<meta name="description" content="摇一摇水晶球，雪花聚成一棵圣诞树；点亮星星，跟着一粒星光走出玻璃，点亮冰湖上的灯笼，把暖意送到星光邮局，再看看玻璃雾上写给你的字。">
+<meta name="description" content="把一整个冬天装进玻璃球里送给你：擦开雾，按住那棵树等光爬到树梢，走过一路为你亮起的灯，雾上写着给你的话。">
 <meta property="og:type" content="website">
 <meta property="og:title" content="玻璃球里的冬天 · A Winter in Glass">
-<meta property="og:description" content="摇一摇水晶球，雪花聚成一棵圣诞树；走过结冰的湖、点亮五盏灯，星星连成一封信，玻璃的雾上会写出给你的话。">
+<meta property="og:description" content="把一整个冬天装进玻璃球里送给你。擦开雾，按住那棵树，走过一路为你亮起的灯。">
 <meta property="og:url" content="https://hi-gw999.github.io/christmas/snowglobe2/">
 <meta property="og:image" content="https://hi-gw999.github.io/christmas/snowglobe2/og-cover.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600&family=Ma+Shan+Zheng&display=swap">
+<!-- 字体不挡住页面：国内打不开 Google 字体时也能马上显示（退回系统宋体 / 楷体） -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Long+Cang&family=Noto+Serif+SC:wght@300;500&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Long+Cang&family=Noto+Serif+SC:wght@300;500&display=swap"></noscript>
 <link rel="stylesheet" href="style.css">
 <!--
   玻璃球里的冬天：参考视频（立体手绘粉色圣诞树、围同一条围巾的两只猫）+ 参考插画（红绒底座的雪花水晶球）。
   全部画面是 WebGL 实时绘制的 3D 笔触与贴图，没有图片和音频文件。
-  第二版：点亮星星后，一粒星光带你走出玻璃——冰湖星路（五盏灯笼、信封星座）→ 星光邮局（送暖、取信、盖邮戳）→ 雾上写字 → 明信片纪念品。
+  第二版：擦开玻璃上的雾 → 雪聚成树 → 走进去，按住树让暖光爬到树顶点亮星星 → 在球里随便玩（旋转缩放、点树荡光、点雪扬雪）→ 一粒星光带你走出玻璃——冰湖（五盏灯、五句情话、信封星座）→ 星光邮局（送光、取信、拆信）→ 雾上写字 → 擦亮玻璃 → 终幕（可旋转缩放、再走进球里、明信片）。
   文件：gl.js 渲染 / world.js 笔触场景（球内 + 冰湖）/ art.js 贴图、雾上文字与明信片 / audio.js 合成音乐 / main.js 引擎 / story.js 剧情与界面
-  专属链接：?to=收信人&from=寄信人&msg=一句话；调试跳幕：?scene=shake|grow|enter|decorate|bloom|spill|lake|village|letter|finale
+  专属链接：?to=收信人&from=寄信人&msg=一句话；调试跳幕：?scene=wipe|grow|enter|light|bloom|play|spill|lake|village|letter|polish|finale|roam
 -->
 </head>
 <body data-act="boot">
 <canvas id="stage" aria-label="水晶球动画画面"></canvas>
 
 <section class="intro" id="intro">
-  <p class="eyebrow">A WINTER IN GLASS</p>
+  <p class="eyebrow">MERRY CHRISTMAS</p>
   <h1 class="title">玻璃球里的冬天</h1>
-  <p class="en">Merry Christmas</p>
+  <p class="en">A Winter in Glass</p>
+  <p class="tag">把一整个冬天，装进玻璃球里，送给你</p>
   <p class="for" id="forLine" hidden></p>
-  <button class="start" id="startBtn" type="button">轻触开始</button>
-  <p class="note">建议打开声音 · 约四分钟 · 每一步都由你来推</p>
+  <button class="start" id="startBtn" type="button">开始</button>
+  <p class="note">戴上耳机 · 约四分钟</p>
 </section>
 
-<p class="sub" id="sub" aria-live="polite"></p>
+<p class="verse" id="verse" role="status" aria-live="polite"></p>
 <p class="hint" id="hint" aria-live="polite"></p>
-<p class="toast" id="toast" aria-live="polite"></p>
 
 <div class="top">
+  <button class="chip" id="outBtn" type="button" hidden>回到外面</button>
+  <button class="chip" id="replayBtn" type="button" hidden>重新开始</button>
   <button class="chip" id="skipBtn" type="button" hidden>跳到结尾</button>
   <button class="chip" id="soundBtn" type="button" aria-pressed="true">声音：开</button>
 </div>
 
 <div class="dock" id="dock" hidden>
-  <button class="chip" id="replayBtn" type="button">重新播放</button>
+  <button class="chip" id="roamBtn" type="button">走进球里</button>
   <button class="chip" id="themeBtn" type="button">换成松绿</button>
   <button class="chip" id="keepBtn" type="button">收下明信片</button>
   <button class="chip gold" id="sendBtn" type="button">写给 TA</button>
@@ -56,7 +60,7 @@
     <h2 id="panelTitle">把这颗水晶球送给 TA</h2>
     <p class="tip">填好后复制链接发出去，对方打开就能看到写在玻璃雾上的话。</p>
     <label>收信人<input id="fTo" maxlength="16" placeholder="比如：小葵" autocomplete="off"></label>
-    <label>想说的话<textarea id="fMsg" maxlength="60" rows="2" placeholder="愿你的冬天有光，也有人陪"></textarea></label>
+    <label>想说的话<textarea id="fMsg" maxlength="60" rows="2" placeholder="冬天很长，我想和你慢慢过"></textarea></label>
     <label>署名<input id="fFrom" maxlength="16" placeholder="可以不填" autocomplete="off"></label>
     <label>专属链接<input id="fLink" readonly></label>
     <p class="state" id="copyState" aria-live="polite"></p>

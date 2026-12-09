@@ -343,7 +343,10 @@ const Art = (() => {
 
   /* ———— 冰湖与小镇：灯笼、星光邮局、小屋、邮筒、雪兔、冰下的鱼、信封、邮戳、月亮 ———— */
   let persona = { to: '你', from: '' };
-  const FONT_HAND = '"Ma Shan Zheng", "KaiTi", "STKaiti", "Kaiti SC", "BiauKai", serif';
+  // 手写（信封、明信片、雾上的字）/ 宋体（招牌、邮戳）/ 英文花体
+  const FONT_HAND = '"Long Cang", "KaiTi", "STKaiti", "Kaiti SC", "BiauKai", serif';
+  const FONT_SERIF = '"Noto Serif SC", "Songti SC", "STSong", "SimSun", serif';
+  const FONT_SCRIPT = '"Great Vibes", "Dancing Script", "Segoe Script", "Snell Roundhand", cursive';
   function snowCap(c, R, pts, thick) { // 沿一条折线堆一层软雪
     c.save(); c.fillStyle = '#eef2fb'; c.shadowColor = 'rgba(255,255,255,.35)'; c.shadowBlur = 6;
     c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
@@ -421,8 +424,10 @@ const Art = (() => {
     c.save(); c.fillStyle = '#f4e6c6'; c.shadowColor = lit ? 'rgba(255,210,140,.8)' : 'rgba(0,0,0,0)'; c.shadowBlur = lit ? 12 : 0;
     c.beginPath(); c.roundRect ? c.roundRect(82, 146, 124, 34, 8) : c.rect(82, 146, 124, 34); c.fill(); c.restore();
     c.strokeStyle = '#8a5a2a'; c.lineWidth = 2.5; c.beginPath(); c.roundRect ? c.roundRect(82, 146, 124, 34, 8) : c.rect(82, 146, 124, 34); c.stroke();
-    c.font = `30px ${FONT_HAND}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#8c2430';
-    c.fillText('星光邮局', 144, 164);
+    c.font = `500 24px ${FONT_SERIF}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#8c2430';
+    if ('letterSpacing' in c) c.letterSpacing = '4px';
+    c.fillText('星光邮局', 146, 164);
+    if ('letterSpacing' in c) c.letterSpacing = '0px';
     // 窗
     windowPane(c, 52, 206, 48, 56, lit, false);
     windowPane(c, 188, 206, 48, 56, lit, false);
@@ -470,7 +475,7 @@ const Art = (() => {
     c.beginPath(); c.ellipse(cx, 32, 26, 16, 0, Math.PI, 0); c.fill();
     c.fillStyle = '#e8c15e'; c.fillRect(cx - 25, 56, 50, 5);
     c.fillStyle = '#1b0f12'; c.fillRect(cx - 14, 68, 28, 6);
-    c.font = `26px ${FONT_HAND}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#f3d27a';
+    c.font = `500 24px ${FONT_SERIF}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#f3d27a';
     c.fillText('邮', cx, 98);
     snowCap(c, R, [[cx - 27, 30], [cx, 14], [cx + 27, 30]], 7);
   }
@@ -525,8 +530,8 @@ const Art = (() => {
     c.restore();
     // 收信人
     const to = persona.to || '你';
-    let fs = 30; c.font = `${fs}px ${FONT_HAND}`;
-    while (fs > 16 && c.measureText(`致 ${to}`).width > w * 0.5) { fs -= 2; c.font = `${fs}px ${FONT_HAND}`; }
+    let fs = 36; c.font = `${fs}px ${FONT_HAND}`;
+    while (fs > 18 && c.measureText(`致 ${to}`).width > w * 0.5) { fs -= 2; c.font = `${fs}px ${FONT_HAND}`; }
     c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillStyle = '#6a2a2e';
     c.fillText(`致 ${to}`, 22, h - 22);
   }
@@ -537,14 +542,48 @@ const Art = (() => {
     c.lineWidth = 4; c.beginPath(); c.arc(0, 0, r * 0.86, 0, TAU); c.stroke();
     c.lineWidth = 2; c.beginPath(); c.arc(0, 0, r * 0.7, 0, TAU); c.stroke();
     c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.font = `18px ${FONT_HAND}`; c.fillText('星光邮局', 0, -r * 0.34);
+    c.font = `500 15px ${FONT_SERIF}`; c.fillText('星光邮局', 0, -r * 0.34);
     const d = new Date();
-    c.font = `600 24px "Dancing Script", ${FONT_HAND}`; c.fillText(`${d.getMonth() + 1}·${String(d.getDate()).padStart(2, '0')}`, 0, r * 0.06);
-    c.font = `15px ${FONT_HAND}`; c.fillText('玻璃球', 0, r * 0.42);
+    c.font = `500 22px ${FONT_SERIF}`; c.fillText(`${d.getMonth() + 1}·${String(d.getDate()).padStart(2, '0')}`, 0, r * 0.06);
+    c.font = `500 13px ${FONT_SERIF}`; c.fillText('玻璃球', 0, r * 0.42);
     c.restore();
     c.save(); c.globalCompositeOperation = 'destination-out';
     for (let i = 0; i < 90; i++) { c.globalAlpha = 0.25 + R() * 0.5; c.beginPath(); c.arc(R() * w, R() * w, 0.8 + R() * 2.2, 0, TAU); c.fill(); }
     c.restore();
+  }
+  /* 心形气球：写着收信人的名字，底下一根细细的线、一个小蝴蝶结（锚点在线的底端） */
+  function balloon(c, w, h) {
+    const cx = w / 2, cy = 82, R = rng(91);
+    // 线
+    c.save(); c.strokeStyle = 'rgba(244,214,224,.85)'; c.lineWidth = 2.2; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(cx, 160); c.bezierCurveTo(cx + 16, 200, cx - 18, 250, cx + 4, h - 4); c.stroke(); c.restore();
+    // 心
+    const heart = () => {
+      c.beginPath(); c.moveTo(cx, 152);
+      c.bezierCurveTo(cx - 92, 96, cx - 70, 8, cx, 46);
+      c.bezierCurveTo(cx + 70, 8, cx + 92, 96, cx, 152); c.closePath();
+    };
+    c.save(); c.shadowColor = 'rgba(255,120,160,.55)'; c.shadowBlur = 16;
+    const g = c.createRadialGradient(cx - 26, cy - 24, 6, cx, cy + 10, 96);
+    g.addColorStop(0, '#ffd4df'); g.addColorStop(.35, '#ff8fab'); g.addColorStop(.8, '#e8456e'); g.addColorStop(1, '#b8284f');
+    heart(); c.fillStyle = g; c.fill(); c.restore();
+    c.save(); heart(); c.clip();
+    dabs(c, R, cx, cy + 10, 60, 50, 50, '#ffffff', 2, 6, 0.07);
+    c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.ellipse(cx - 34, cy - 20, 12, 22, -0.7, 0, TAU); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.85)'; c.beginPath(); c.ellipse(cx - 30, cy - 34, 4, 7, -0.7, 0, TAU); c.fill();
+    c.restore();
+    // 打结处和小蝴蝶结
+    c.fillStyle = '#d63a62'; c.beginPath(); c.moveTo(cx - 6, 160); c.lineTo(cx + 6, 160); c.lineTo(cx, 151); c.fill();
+    c.save(); c.translate(cx, 166); c.fillStyle = '#8fc6ee'; c.strokeStyle = '#5f9fcf'; c.lineWidth = 1.5;
+    for (const s2 of [-1, 1]) { c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(s2 * 16, -10, s2 * 14, 4); c.quadraticCurveTo(s2 * 8, 8, 0, 0); c.fill(); c.stroke(); }
+    c.beginPath(); c.arc(0, 1, 3, 0, TAU); c.fill(); c.restore();
+    // 名字
+    const to = persona.to && persona.to !== '你' ? `To ${persona.to}` : 'For You';
+    let fs = 34; c.font = `${fs}px ${FONT_HAND}`;
+    while (fs > 16 && c.measureText(to).width > 104) { fs -= 2; c.font = `${fs}px ${FONT_HAND}`; }
+    c.save(); c.translate(cx + 2, cy + 6); c.rotate(-0.08);
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = 'rgba(255,250,252,.96)';
+    c.shadowColor = 'rgba(150,20,60,.45)'; c.shadowBlur = 4; c.fillText(to, 0, 0); c.restore();
   }
   function moon(c, w) {
     const r = w / 2;
@@ -583,6 +622,7 @@ const Art = (() => {
     ['houseB', 192, 224, (c, w, h) => house(c, w, h, 'B', false)], ['houseBLit', 192, 224, (c, w, h) => house(c, w, h, 'B', true)],
     ['mailbox', 80, 144, mailbox], ['hare', 128, 112, hare], ['fish', 128, 64, fish],
     ['envelope', 256, 176, envelope], ['postmark', 128, 128, postmark], ['moon', 128, 128, moon],
+    ['balloon', 160, 320, balloon],
     ['ring', 128, 128, ring], ['refl', 32, 128, refl], ['solid', 16, 16, (c, w, h) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); }],
   ];
   function buildAtlas() {
@@ -616,8 +656,6 @@ const Art = (() => {
   const lcv = document.createElement('canvas'); lcv.width = LW; lcv.height = LH;
   const lc = lcv.getContext('2d');
   let glyphs = [], total = 0;
-  const FONT_EN = '"Dancing Script", "Segoe Script", "Brush Script MT", "Snell Roundhand", cursive';
-  const FONT_CN = '"Ma Shan Zheng", "KaiTi", "STKaiti", "Kaiti SC", "BiauKai", serif';
   /* 换行：放得下就一行；放不下时每行尽量等长，靠近断点有标点就断在标点后 */
   function wrap(text, font, maxW) {
     lc.font = font;
@@ -639,24 +677,30 @@ const Art = (() => {
     }
     return out;
   }
+  /* 雾上的一张便笺：花体 Merry Christmas，下面是称呼、正文和署名；字都加粗一圈，像指尖划出来的 */
   function setLetter({ to, msg, from }) {
-    const rows = [];
-    rows.push({ text: 'Merry Christmas', font: `600 118px ${FONT_EN}`, size: 118, gap: 24 });
-    rows.push({ text: `To: ${to} ♡`, font: `600 74px ${FONT_EN.replace('cursive', FONT_CN)}`, size: 74, gap: 26 });
-    if (msg) wrap(msg, `56px ${FONT_CN}`, 760).slice(0, 3).forEach((t) => rows.push({ text: t, font: `56px ${FONT_CN}`, size: 56, gap: 16 }));
-    if (from) rows.push({ text: `—— ${from}`, font: `50px ${FONT_CN}`, size: 50, gap: 0, right: true });
-    const hTot = rows.reduce((s, r) => s + r.size + r.gap, 0);
+    const named = to && to !== '你';
+    const fMsg = `74px ${FONT_HAND}`;
+    const lines = msg ? wrap(msg, fMsg, 780).slice(0, 3) : [];
+    lc.font = fMsg;
+    const blockW = Math.max(320, ...lines.map((t) => lc.measureText(t).width));
+    const x0 = (LW - blockW) / 2, x1 = Math.min(LW - 90, x0 + blockW);
+    const rows = [{ text: 'Merry Christmas', font: `150px ${FONT_SCRIPT}`, size: 124, gap: 28, lw: 4.4 }];
+    if (named) rows.push({ text: `${to}：`, font: `72px ${FONT_HAND}`, size: 72, gap: 14, lw: 4.2, at: x0 });
+    lines.forEach((t) => rows.push({ text: t, font: fMsg, size: 74, gap: 12, lw: 4.2 }));
+    if (from) rows.push({ text: `—— ${from}`, font: `62px ${FONT_HAND}`, size: 62, gap: 0, lw: 3.8, right: x1 });
+    const hTot = rows.reduce((s, r) => s + r.size + r.gap, 0) + (from ? 12 : 0);
     let y = (LH - hTot) / 2;
     glyphs = []; total = 0;
     for (const r of rows) {
+      if (r.right) y += 12;
       y += r.size;
       lc.font = r.font;
-      const chars = Array.from(r.text);
       const width = lc.measureText(r.text).width;
-      let x = r.right ? 770 - width : (LW - width) / 2;
-      for (const ch of chars) {
+      let x = r.right ? r.right - width : r.at != null ? r.at : (LW - width) / 2;
+      for (const ch of Array.from(r.text)) {
         const w = lc.measureText(ch).width;
-        glyphs.push({ ch, x, y, w, font: r.font, size: r.size });
+        glyphs.push({ ch, x, y, w, font: r.font, size: r.size, lw: r.lw });
         x += w; total += w;
       }
       total += 60; // 换行停顿
@@ -666,26 +710,63 @@ const Art = (() => {
   }
   function drawLetter(p) {
     lc.clearRect(0, 0, LW, LH);
-    lc.fillStyle = '#fff'; lc.shadowColor = '#fff'; lc.shadowBlur = 3; lc.textBaseline = 'alphabetic';
+    lc.fillStyle = '#fff'; lc.strokeStyle = '#fff'; lc.shadowColor = '#fff'; lc.shadowBlur = 3;
+    lc.textBaseline = 'alphabetic'; lc.lineJoin = 'round'; lc.lineCap = 'round';
+    const ink = (g) => { lc.lineWidth = g.lw; lc.fillText(g.ch, g.x, g.y); lc.strokeText(g.ch, g.x, g.y); };
     let left = p * total, tip = null;
     for (const g of glyphs) {
       if (g.pause) { left -= g.pause; if (left <= 0) break; continue; }
       lc.font = g.font;
-      if (left >= g.w) { lc.fillText(g.ch, g.x, g.y); left -= g.w; tip = { u: (g.x + g.w) / LW, v: (g.y - g.size * 0.35) / LH }; continue; }
+      if (left >= g.w) { ink(g); left -= g.w; tip = { u: (g.x + g.w) / LW, v: (g.y - g.size * 0.35) / LH }; continue; }
       if (left > 0) {
         lc.save(); lc.beginPath(); lc.rect(g.x - 30, g.y - g.size * 1.3, left + 30, g.size * 1.8); lc.clip();
-        lc.fillText(g.ch, g.x, g.y); lc.restore();
+        ink(g); lc.restore();
         tip = { u: (g.x + left) / LW, v: (g.y - g.size * 0.35) / LH };
       }
       left = 0; break;
     }
     return tip;
   }
+
+  /* ———— 开场：用指尖擦开玻璃上的雾（和雾上写字共用这张蒙版：白的地方就没有雾）———— */
+  let wipeLast = null;
+  function wipeReset() { lc.clearRect(0, 0, LW, LH); wipeLast = null; }
+  function dab(x, y, r) {
+    const g = lc.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(.55, 'rgba(255,255,255,.78)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    lc.fillStyle = g; lc.beginPath(); lc.arc(x, y, r, 0, TAU); lc.fill();
+  }
+  /* u、v 是蒙版上的位置（0~1），r 是笔刷半径（蒙版像素）；和上一个点之间补满，划得快也不断 */
+  function wipeTo(u, v, r) {
+    const x = u * LW, y = v * LH;
+    lc.shadowBlur = 0;
+    if (!wipeLast) dab(x, y, r);
+    else {
+      const dx = x - wipeLast[0], dy = y - wipeLast[1], n = Math.ceil(Math.hypot(dx, dy) / (r * 0.22));
+      for (let i = 1; i <= n; i++) dab(wipeLast[0] + dx * i / n, wipeLast[1] + dy * i / n, r);
+    }
+    wipeLast = [x, y, r];
+  }
+  /* 一笔擦完：擦痕下沿常会挂下一两道水痕 */
+  function wipeEnd() {
+    if (!wipeLast) return;
+    const [x, y, r] = wipeLast;
+    for (let k = 0; k < 2; k++) {
+      if (Math.random() > 0.6) continue;
+      const dx = x + (Math.random() - 0.5) * r * 1.1, dy = y + r * 0.55, len = r * (0.7 + Math.random() * 1.8), w = Math.max(2.5, r * 0.06);
+      const g = lc.createLinearGradient(0, dy, 0, dy + len);
+      g.addColorStop(0, 'rgba(255,255,255,.8)'); g.addColorStop(.8, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      lc.fillStyle = g; lc.fillRect(dx - w / 2, dy, w, len);
+      lc.fillStyle = 'rgba(255,255,255,.7)'; lc.beginPath(); lc.arc(dx, dy + len * 0.86, w * 0.95, 0, TAU); lc.fill();
+    }
+    wipeLast = null;
+  }
   function fontsReady(text) {
     if (!document.fonts || !document.fonts.load) return Promise.resolve();
     const all = Promise.all([
-      document.fonts.load(`600 80px "Dancing Script"`, 'Merry Christmas To 0123456789·'),
-      document.fonts.load(`56px "Ma Shan Zheng"`, text + '喵～星光邮局致邮玻璃球'),
+      document.fonts.load(`80px "Great Vibes"`, 'Merry Christmas A Winter in Glass'),
+      document.fonts.load(`56px "Long Cang"`, text + '致：——，。'),
+      document.fonts.load(`500 24px "Noto Serif SC"`, '星光邮局邮玻璃球冬同行的还有0123456789·' + text),
     ]).catch(() => {});
     return Promise.race([all, new Promise((r) => setTimeout(r, 2500))]);
   }
@@ -720,9 +801,9 @@ const Art = (() => {
     const vg = c.createLinearGradient(0, py + ph - 140, 0, py + ph); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.35)');
     c.fillStyle = vg; c.fillRect(px, py, pw, ph);
     c.restore();
-    c.font = `600 60px "Dancing Script", ${FONT_HAND}`; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
-    c.fillStyle = 'rgba(255,240,246,.92)'; c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 12;
-    c.fillText('Merry Christmas', px + 34, py + ph - 34); c.shadowBlur = 0;
+    c.font = `72px ${FONT_SCRIPT}`; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+    c.fillStyle = 'rgba(255,242,246,.95)'; c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 12;
+    c.fillText('Merry Christmas', px + 36, py + ph - 38); c.shadowBlur = 0;
     // 邮票
     c.save(); c.translate(W - 230, py + ph + 40);
     c.fillStyle = '#fffaf0'; c.shadowColor = 'rgba(0,0,0,.18)'; c.shadowBlur = 8; c.fillRect(0, 0, 150, 180); c.shadowBlur = 0;
@@ -734,7 +815,7 @@ const Art = (() => {
     c.fillStyle = '#f08fb2'; c.beginPath(); c.moveTo(75, 40); c.lineTo(98, 96); c.lineTo(52, 96); c.closePath(); c.fill();
     c.fillStyle = '#ffe39a'; c.beginPath(); c.arc(75, 38, 5, 0, TAU); c.fill();
     c.fillStyle = '#c42d3a'; c.fillRect(44, 112, 62, 18);
-    c.fillStyle = '#fff3e0'; c.font = `22px ${FONT_HAND}`; c.textAlign = 'center'; c.fillText('冬', 75, 156);
+    c.fillStyle = '#fff3e0'; c.font = `500 22px ${FONT_SERIF}`; c.textAlign = 'center'; c.fillText('冬', 75, 156);
     c.restore();
     // 邮戳（盖在邮票左下角）
     c.save(); c.translate(W - 245, py + ph + 200); c.rotate(-0.2);
@@ -743,37 +824,45 @@ const Art = (() => {
     c.lineWidth = 2.5; c.beginPath(); c.arc(0, 0, 60, 0, TAU); c.stroke();
     c.textAlign = 'center'; c.textBaseline = 'middle';
     const d = new Date();
-    c.font = `24px ${FONT_HAND}`; c.fillText('星光邮局', 0, -28);
-    c.font = `600 34px "Dancing Script", ${FONT_HAND}`; c.fillText(`${d.getMonth() + 1}·${String(d.getDate()).padStart(2, '0')}`, 0, 8);
-    c.font = `20px ${FONT_HAND}`; c.fillText(String(d.getFullYear()), 0, 38);
+    c.font = `500 20px ${FONT_SERIF}`; c.fillText('星光邮局', 0, -28);
+    c.font = `500 30px ${FONT_SERIF}`; c.fillText(`${d.getMonth() + 1}·${String(d.getDate()).padStart(2, '0')}`, 0, 8);
+    c.font = `500 17px ${FONT_SERIF}`; c.fillText(String(d.getFullYear()), 0, 38);
     c.lineWidth = 3;
     for (let k = 0; k < 3; k++) { c.beginPath(); for (let x = 80; x < 190; x += 6) c.lineTo(x, -24 + k * 22 + Math.sin(x * 0.08) * 5); c.stroke(); }
     c.restore();
-    // 文字
+    // 文字：手写的称呼、正文、署名
     const tx = 96;
-    let y = py + ph + 96;
+    let y = py + ph + 104;
     c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillStyle = '#7a2430';
-    let fs = 62; c.font = `${fs}px ${FONT_HAND}`;
-    while (fs > 34 && c.measureText(`致 ${to}`).width > 660) { fs -= 4; c.font = `${fs}px ${FONT_HAND}`; }
-    c.fillText(`致 ${to}`, tx, y);
-    y += 26;
-    c.strokeStyle = 'rgba(160,40,52,.25)'; c.lineWidth = 2;
-    c.fillStyle = '#4a3530'; c.font = `46px ${FONT_HAND}`;
+    let fs = 64; c.font = `${fs}px ${FONT_HAND}`;
+    const head = to && to !== '你' ? `${to}：` : '给你：';
+    while (fs > 36 && c.measureText(head).width > 640) { fs -= 4; c.font = `${fs}px ${FONT_HAND}`; }
+    c.fillText(head, tx, y);
+    y += 24;
+    c.strokeStyle = 'rgba(160,40,52,.22)'; c.lineWidth = 2;
+    c.fillStyle = '#3f2e2a'; c.font = `52px ${FONT_HAND}`;
     for (const line of wrapCtx(c, msg, 640, 3)) {
-      y += 68; c.fillText(line, tx, y);
-      c.beginPath(); c.moveTo(tx, y + 14); c.lineTo(tx + 660, y + 14); c.stroke();
+      y += 76; c.fillText(line, tx, y);
+      c.beginPath(); c.moveTo(tx, y + 16); c.lineTo(tx + 660, y + 16); c.stroke();
     }
-    if (from) { y += 76; c.textAlign = 'right'; c.font = `42px ${FONT_HAND}`; c.fillStyle = '#6a3a34'; c.fillText(`—— ${from}`, tx + 660, y); c.textAlign = 'left'; }
-    // 小发现
-    c.font = `26px ${FONT_UIC}`; c.fillStyle = '#8a6a55';
-    const fl = found.length ? `这个冬天里，你还找到了：${found.join(' · ')}` : `玻璃球里还藏着 ${total} 个小秘密，下次再来找找`;
-    let fy = H - 150;
-    for (const line of wrapCtx(c, fl, W - 200, 2)) { c.fillText(line, tx, fy); fy += 40; }
-    c.font = `600 30px "Dancing Script", ${FONT_HAND}`; c.fillStyle = '#a0783e'; c.textAlign = 'center';
-    c.fillText(`${greet} · 玻璃球里的冬天 · A Winter in Glass`, W / 2, H - 58);
+    if (from) { y += 84; c.textAlign = 'right'; c.font = `48px ${FONT_HAND}`; c.fillStyle = '#5e3832'; c.fillText(`—— ${from}`, tx + 660, y); c.textAlign = 'left'; }
+    // 一路遇见的（只在找到过时写上）
+    if (found.length) {
+      c.font = `400 24px ${FONT_SERIF}`; c.fillStyle = '#8a6a55';
+      if ('letterSpacing' in c) c.letterSpacing = '2px';
+      let fy = H - 200;
+      for (const line of wrapCtx(c, `同行的还有：${found.join('、')}`, W - 200, 2)) { c.fillText(line, tx, fy); fy += 38; }
+      if ('letterSpacing' in c) c.letterSpacing = '0px';
+    }
+    c.textAlign = 'center'; c.fillStyle = '#a0783e';
+    c.font = `44px ${FONT_SCRIPT}`; c.fillText('A Winter in Glass', W / 2, H - 62);
+    c.font = `400 22px ${FONT_SERIF}`; c.fillStyle = '#9a7a5e';
+    if ('letterSpacing' in c) c.letterSpacing = '6px';
+    c.fillText(`${greet} · 玻璃球里的冬天`, W / 2 + 3, H - 112);
+    if ('letterSpacing' in c) c.letterSpacing = '0px';
     return c2;
   }
   const FONT_UIC = '-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
 
-  return { buildAtlas, setLetter, drawLetter, letterCanvas: lcv, fontsReady, setPersona, postcard };
+  return { buildAtlas, setLetter, drawLetter, letterCanvas: lcv, fontsReady, setPersona, postcard, wipeReset, wipeTo, wipeEnd };
 })();

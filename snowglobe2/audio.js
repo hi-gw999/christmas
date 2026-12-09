@@ -1,5 +1,5 @@
 'use strict';
-/* audio.js —— 全部 Web Audio 实时合成：原创八音盒华尔兹伴奏 + 点树演奏《铃儿响叮当》（公版旋律）+ 各种音效 */
+/* audio.js —— 全部 Web Audio 实时合成：原创八音盒华尔兹伴奏 + 暖光爬上树时一路升高的八音盒旋律 + 各种音效 */
 
 const Sound = (() => {
   let ctx = null, master, bus, wet, noiseBuf, muted = false, timer = 0, level = 0;
@@ -7,9 +7,6 @@ const Sound = (() => {
   const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
   const CHORDS = [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62], [60, 64, 67], [52, 55, 59], [53, 57, 60], [55, 59, 62]];
   const EIGHTH = 60 / 72 / 2;
-  const JB = [76, 76, 76, 76, 76, 76, 76, 79, 72, 74, 76, 77, 77, 77, 77, 77, 76, 76, 76, 76, 74, 74, 76, 74, 79,
-    76, 76, 76, 76, 76, 76, 76, 79, 72, 74, 76, 77, 77, 77, 77, 77, 76, 76, 76, 79, 79, 77, 74, 72];
-  let jbi = 0;
 
   function init() {
     if (ctx) { if (ctx.state !== 'running') ctx.resume(); return; }
@@ -117,10 +114,25 @@ const Sound = (() => {
       master.gain.setTargetAtTime(m ? 0 : 0.85, ctx.currentTime, 0.08);
       if (!m && ctx.state !== 'running') ctx.resume();
     },
-    jingle() {
-      const m = JB[jbi++ % JB.length], t = now();
-      bell(m, t, 0.22, 2.0, 1.1); bell(m + 12, t, 0.05, 1.2, 0.6);
-      return jbi;
+    /* 暖光爬树：第 k 个音（一句慢慢升起来的五声音阶旋律），爬到树顶正好落在主音上 */
+    rise(k) {
+      const RISE = [60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84, 86, 88, 91];
+      const t = now(), m = RISE[Math.max(0, Math.min(RISE.length - 1, k))];
+      bell(m + 12, t, 0.12, 2.6, 0.85); if (m + 24 <= 103) bell(m + 24, t + 0.015, 0.028, 1.5, 0.5);
+      if (k % 4 === 0) bell(m, t, 0.05, 3, 0.25);
+    },
+    /* 星星被点亮：一串向上的高音 + 一团和声 */
+    ignite() {
+      const t = now();
+      [84, 88, 91, 96, 100, 103, 108].forEach((m, i) => bell(m, t + i * 0.055, 0.07, 2.8, 1.2));
+      pad([60, 64, 67, 71, 74], t + 0.05, 4.5, 0.05);
+      noise(t, 1.4, 0.05, 2400, 9000, 0.6);
+      bell(48, t, 0.11, 4.5, 0.3);
+    },
+    /* 指尖擦过起雾的玻璃：很轻的一声“吱” */
+    wipe(v) {
+      const t = now(); if (t - lastTink < 0.07) return; lastTink = t;
+      noise(t, 0.22, Math.min(0.045, 0.01 + v * 0.00003), 2600, 3400, 3.5);
     },
     chime(vol = 0.12) { bell(PENTA[(Math.random() * PENTA.length) | 0] + 12, now(), vol, 1.4); },
     tick() { bell(PENTA[(Math.random() * 6) | 0] + 12, now(), 0.045, 0.7, 0.5); },

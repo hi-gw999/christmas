@@ -24,6 +24,12 @@ const E = (() => {
     theme: 0, frost: 0, flash: 0, bloom: 0.45, aurora: 0.55, glassA: 1,
     letterA: 0, tip: null, tipGlow: 0,
     starPower: 0, starCall: 0, giftOpen: 0,
+    // 按住树时：warm 是暖光爬到的高度（0~1），ember 是指尖下那一点光
+    warm: 0, ember: { p: [0, 0, 0], a: 0 },
+    // 树上一圈圈荡开的光（轻点树、或者自己隔一会儿从树底往上走一道）：{ h 高度比例, t0 }
+    pulses: [], shine: -1,
+    // 心形气球：home 是拴着的位置（底部），show 由剧情决定显不显示，free 放飞中
+    balloon: { home: [10.2, -1.6, 7.2], p: [10.2, -1.6, 7.2], a: 0, show: false, free: false, vy: 0, away: -99 },
     joy: { cats: 0, snowman: 0 },
     globe: { a: 0, av: 0, b: 0, bv: 0, swirl: 0 },
     ornaments: [], gather: 0,
@@ -81,23 +87,31 @@ const E = (() => {
     return [0, 1, 2].map((k) => 0.5 * (2 * p1[k] + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t * t + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t * t * t));
   }
   function orbitPose(m, zoom = 1) {
-    const fov = m.fov * Math.PI / 180, th = Math.tan(fov / 2), asp = cssW / cssH;
+    let fov = m.fov * Math.PI / 180;
+    const th = Math.tan(fov / 2), asp = cssW / cssH;
     let dist = m.dist || Math.max(m.fitH / th, m.fitW / (th * asp));
-    dist *= zoom;
     const u = cam.user, yaw = m.yaw + u.yaw + (REDUCED ? 0 : Math.sin(S.t * 0.13) * 0.035);
     const pitch = clamp(m.pitch + u.pitch + (REDUCED ? 0 : Math.sin(S.t * 0.09) * 0.015), -0.25, 1.1);
     if (m.inside) {
       const off = [m.target[0] - G.c[0], m.target[1] - G.c[1], m.target[2] - G.c[2]];
       const d = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
-      const b = off[0] * d[0] + off[1] * d[1] + off[2] * d[2], c = off[0] ** 2 + off[1] ** 2 + off[2] ** 2 - 10.6 * 10.6;
+      const b = off[0] * d[0] + off[1] * d[1] + off[2] * d[2], c = off[0] ** 2 + off[1] ** 2 + off[2] ** 2 - 11 * 11;
       dist = Math.min(dist, -b + Math.sqrt(Math.max(0, b * b - c)));
-    }
+      // 球里地方有限：放大就是真的走近，缩小就把镜头放广
+      if (zoom <= 1) dist *= zoom;
+      else fov = Math.min(1.95, 2 * Math.atan(th * zoom));
+    } else dist *= zoom;
     const t = m.target;
     return { pos: [t[0] + dist * Math.sin(yaw) * Math.cos(pitch), t[1] + dist * Math.sin(pitch), t[2] + dist * Math.cos(yaw) * Math.cos(pitch)], look: t.slice(), fov };
   }
   function rigPose(m) {
+    const bob = REDUCED ? 0 : Math.sin(S.t * 0.8) * 0.06;
+    return turnLook([m.pos[0], m.pos[1] + bob, m.pos[2]], [m.look[0], m.look[1] + bob, m.look[2]], m.fov * Math.PI / 180);
+  }
+  /* 站在 pos 看向 look：叠加用户拖动的环顾角度和缩放（定点机位、飞行路径共用） */
+  function turnLook(pos, look, fovR) {
     const u = cam.user;
-    let d = [m.look[0] - m.pos[0], m.look[1] - m.pos[1], m.look[2] - m.pos[2]];
+    let d = [look[0] - pos[0], look[1] - pos[1], look[2] - pos[2]];
     const yaw = -clamp(u.yaw, -0.75, 0.75), pit = clamp(u.pitch, -0.3, 0.5);
     if (yaw || pit) {
       const cy = Math.cos(yaw), sy = Math.sin(yaw);
@@ -106,9 +120,7 @@ const E = (() => {
       const el = clamp(Math.atan2(d[1], hl) + pit, -1.2, 1.3);
       d = [d[0] / hl * Math.cos(el) * L, Math.sin(el) * L, d[2] / hl * Math.cos(el) * L];
     }
-    const bob = REDUCED ? 0 : Math.sin(S.t * 0.8) * 0.06;
-    const pos = [m.pos[0], m.pos[1] + bob, m.pos[2]];
-    return { pos, look: [pos[0] + d[0], pos[1] + d[1], pos[2] + d[2]], fov: m.fov * Math.PI / 180 };
+    return { pos, look: [pos[0] + d[0], pos[1] + d[1], pos[2] + d[2]], fov: Math.min(1.95, fovR * clamp(u.zoom, 0.5, 1.5)) };
   }
   function updateCam(dt) {
     const m = cam.mode, u = cam.user;
@@ -118,13 +130,14 @@ const E = (() => {
       u.vy *= Math.exp(-dt * 3); u.vp *= Math.exp(-dt * 3);
       if (!m.free) { u.yaw *= Math.exp(-dt * 1.6); u.pitch *= Math.exp(-dt * 1.6); }
     }
+    if (m.drift && !u.drag && !REDUCED && u.idle > 2.5) u.yaw += dt * m.drift * Math.min(1, (u.idle - 2.5) / 2.5);
     if (m.free) u.pitch = clamp(u.pitch, -0.3 - m.pitch, 0.75 - m.pitch);
     let goal;
     if (m.type === 'orbit') goal = orbitPose(m, u.zoom);
     else if (m.type === 'rig') goal = rigPose(m);
     else {
       const k = (m.ease || ease)(clamp((S.t - m.t0) / m.dur));
-      goal = { pos: crom(m.pts, k), look: crom(m.looks, k), fov: m.fov * Math.PI / 180 };
+      goal = turnLook(crom(m.pts, k), crom(m.looks, k), m.fov * Math.PI / 180);
     }
     const a = 1 - Math.exp(-dt * m.k);
     for (let i = 0; i < 3; i++) { cam.pos[i] += (goal.pos[i] - cam.pos[i]) * a; cam.look[i] += (goal.look[i] - cam.look[i]) * a; }
@@ -191,7 +204,8 @@ const E = (() => {
   const toGlobe = (p) => { const v = M.xf(model, p[0], p[1], p[2]); return [v[0], v[1], v[2]]; };
 
   /* —— 粒子 —— */
-  const snow = [], outer = [], fx = [], lakeSnow = [], skyStars = [], meteors = [];
+  const snow = [], outer = [], fx = [], lakeSnow = [], skyStars = [], meteors = [], near = [];
+  const NB = 6.5; // 前景雪片所在盒子的半径
   const NS = Math.round(380 * Q);
   function spawnSnow(s, top) {
     for (;;) {
@@ -201,10 +215,8 @@ const E = (() => {
     s.vx = s.vz = 0; s.vy = -0.2 - R() * 0.3; s.settled = false; s.gather = null; s.a = 1;
   }
   function initParticles() {
-    const confCol = [[0.9, .2, .25], [.25, .35, .95], [1, .78, .3], [1, .55, .7]];
-    for (let i = 0; i < NS; i++) {
-      const conf = i % 7 === 0;
-      const s = { s: conf ? 0.13 : 0.06 + R() * 0.12, conf, col: conf ? confCol[i % 4] : [1, 1, 1], rot: R() * 6, vr: (R() - 0.5) * 6 };
+    for (let i = 0; i < NS; i++) { // 球里只有雪（不再混彩纸屑）
+      const s = { s: 0.06 + R() * 0.12, conf: false, col: [1, 1, 1], rot: R() * 6, vr: (R() - 0.5) * 6 };
       spawnSnow(s, false);
       if (R() < 0.45) { s.y = World.groundY(s.x, s.z) + 0.03; s.settled = true; }
       snow.push(s);
@@ -214,6 +226,8 @@ const E = (() => {
     for (let i = 0; i < 20; i++) outer.push({ k: 'burst', p: [(R() - 0.5) * 80, -8 + R() * 40, -26 - R() * 22], s: 3 + R() * 4.5, col: [1, 1, 1], a: 0.25 + R() * 0.25, ph: R() * 6, rot: R() * 6 });
     for (let i = 0; i < Math.round(150 * Q); i++) outer.push({ k: 'dot', fall: 0.5 + R() * 1.3, p: [(R() - 0.5) * 80, -15 + R() * 50, -40 + R() * 66], s: 0.1 + R() * 0.25, col: [1, 1, 1], a: 0.4 + R() * 0.4, ph: R() * 6 });
     for (let i = 0; i < 26; i++) outer.push({ k: 'streak', fall: 7 + R() * 6, p: [(R() - 0.5) * 70, -15 + R() * 50, -16 - R() * 26], s: 1.4 + R() * 1.6, col: [1, 1, 1], a: 0.14 + R() * 0.16, ph: R() * 6 });
+    for (let i = 0; i < 14; i++) outer.push({ k: 'flake', fall: 0.25 + R() * 0.35, p: [(R() - 0.5) * 90, -10 + R() * 46, -34 - R() * 36], s: 2.2 + R() * 3.2, col: [.86, .9, 1], a: 0.1 + R() * 0.12, ph: R() * 6, rot: R() * 6 });
+    for (let i = 0; i < (REDUCED ? 0 : 22); i++) near.push({ p: [(R() - 0.5) * 2 * NB, (R() - 0.5) * 2 * NB, (R() - 0.5) * 2 * NB], s: 0.05 + R() * 0.11, fall: 0.3 + R() * 0.45, ph: R() * 6, a: 0.16 + R() * 0.16 });
     const cl = [[-11, -7.5, 5, 7], [11.5, -8, 4, 6.5], [-7, -10.2, 8.5, 6], [7.5, -10.4, 9, 6.5], [0, -11, 10.5, 7], [-13, -9.5, -1, 6], [13, -9.5, -1, 6]];
     cl.forEach(([x, y, z, s]) => outer.push({ k: 'cloud', p: [x, y, z], s, col: [.9, .88, .93], a: 0.55, occ: 0.85, ph: R() * 6 }));
     // 冰湖上空的雪（跟着镜头循环）与满天星（固定种子，每次看到的星空一样）
@@ -260,6 +274,7 @@ const E = (() => {
     for (const o of outer) {
       if (!o.fall) continue;
       o.p[1] -= o.fall * dt; o.p[0] += Math.sin(S.t * 0.5 + o.ph) * 0.2 * dt;
+      if (o.k === 'flake') o.rot += dt * 0.08;
       if (o.p[1] < -18) { o.p[1] = 36; o.p[0] = (R() - 0.5) * 80; }
       if (Math.hypot(o.p[0], o.p[1] - 5, o.p[2]) < 12.6 && o.k === 'dot') o.hide = true; else o.hide = false;
     }
@@ -274,6 +289,19 @@ const E = (() => {
       const s = snow[(R() * snow.length) | 0];
       if (s.settled && !s.gather && R() < 0.5) spawnSnow(s, true);
     }
+    // 前景雪片：慢慢落、轻轻飘，出了镜头周围的盒子就从另一边绕回来
+    for (const f of near) {
+      f.p[1] -= f.fall * dt; f.p[0] += Math.sin(S.t * 0.5 + f.ph) * 0.18 * dt;
+      for (let k = 0; k < 3; k++) { const r = f.p[k] - cam.pos[k]; if (r > NB) f.p[k] -= 2 * NB; else if (r < -NB) f.p[k] += 2 * NB; }
+    }
+    // 心形气球：拴着时轻轻晃，放开后慢慢飘上天，飘远了过一会儿再回来
+    const bl = S.balloon;
+    if (bl.free) {
+      bl.vy = Math.min(3.2, bl.vy + dt * 1.4); bl.p[1] += bl.vy * dt; bl.p[0] += Math.sin(S.t * 0.7) * 0.6 * dt; bl.p[2] -= dt * 0.8;
+      if (bl.p[1] > 46) { bl.free = false; bl.away = S.t; bl.a = 0; bl.p = bl.home.slice(); bl.vy = 0; }
+    }
+    const blShow = bl.show && !bl.free && S.t - bl.away > 6;
+    bl.a += ((blShow || bl.free ? 1 : 0) - bl.a) * Math.min(1, dt * (bl.free ? 3 : 1.2));
     // 冰下的鱼慢慢绕圈，被惊动时游快一点
     const f = S.fish;
     f.dash *= Math.exp(-dt * 1.1);
@@ -281,6 +309,7 @@ const E = (() => {
     f.p = [LK.fish[0] + Math.cos(f.th) * 5, LK.fish[1], LK.fish[2] + Math.sin(f.th) * 5];
     f.head = f.th + Math.PI / 2;
     for (let i = 0; i < 5; i++) S.flick[i] *= Math.exp(-dt * 3);
+    for (let i = S.pulses.length - 1; i >= 0; i--) if (S.t - S.pulses[i].t0 > 3.2) S.pulses.splice(i, 1);
     for (let i = meteors.length - 1; i >= 0; i--) if (S.t - meteors[i].t0 > meteors[i].dur * 1.4) meteors.splice(i, 1);
     for (let i = fx.length - 1; i >= 0; i--) {
       const f = fx[i]; f.life += dt;
@@ -317,8 +346,22 @@ const E = (() => {
       inGlobe: o.inGlobe !== false, front: o.front !== false, fadeIn: 0.15, alpha: o.alpha, grow: o.grow, occ: o.occ, lake: o.lake });
   }
   /* 冰面上一圈圈荡开的波纹（平贴在冰上） */
-  function ripple(p, col = [.75, .85, 1]) {
-    fx.push({ p: p.slice(), v: [0, 0, 0], life: 0, max: 1.6, name: 'ring', size: 0.9, grow: 5, col, g: 0, drag: 1, spin: 0, rot: 0, inGlobe: false, mode: 'g', occ: 0, lake: true, alpha: 0.7 });
+  function ripple(p, col = [.75, .85, 1], o = {}) {
+    const inG = !!o.inGlobe;
+    fx.push({ p: p.slice(), v: [0, 0, 0], life: 0, max: o.max || 1.6, name: 'ring', size: o.size || 0.9, grow: o.grow || 5, col, g: 0, drag: 1, spin: 0, rot: 0, inGlobe: inG, mode: 'g', occ: 0, lake: inG ? undefined : true, alpha: o.alpha || 0.7 });
+  }
+  /* 轻点球里的雪地：附近落着的雪被扬起来 */
+  function puff(p, r = 2.4, power = 1) {
+    for (const s of snow) {
+      if (s.gather) continue;
+      const dx = s.x - p[0], dz = s.z - p[2], dd = Math.hypot(dx, dz);
+      if (dd > r || s.y > p[1] + 1.5) continue;
+      const k = 1 - dd / r;
+      s.settled = false; s.delay = 0; s.a = 1;
+      s.vy = (1.4 + R() * 2.4) * power * (0.4 + k);
+      s.vx = dx / (dd || 1) * (0.6 + R()) * power * k * 1.8;
+      s.vz = dz / (dd || 1) * (0.6 + R()) * power * k * 1.8;
+    }
   }
   /* 流星：从屏幕上这一点所在的夜空划过 */
   function meteor(x, y) {
@@ -334,15 +377,16 @@ const E = (() => {
     snowman: [-4.4, gy(-4.4, 3.4), 3.4], cats: [-0.8, gy(-0.8, 5.4), 5.4],
     gift: [2.5, gy(2.5, 4.4), 4.4], giftW: [3.8, gy(3.8, 2.9), 2.9],
   };
-  const PRESET = World.spots(10, 42, 0.1, 0.82).map((s, i) => ({ p: s.p, a: ['baubleR', 'baubleB', 'goldstar'][i % 3], b: ['pearl', 'rose', 'star5'][i % 3], size: 0.5, born: -1, preset: true }));
+  const PRESET = World.spots(8, 42, 0.1, 0.82).map((s, i) => ({ p: s.p, a: ['baubleR', 'goldstar'][i % 2], b: ['pearl', 'rose', 'star5'][i % 3], size: 0.5, born: -1, preset: true }));
   const DECOR = [];
   World.spots(16, 7, 0.08, 0.84).forEach((s) => DECOR.push({ p: s.p, n: 'rose', size: 0.85 + s.r * 0.5, col: [1, 1, 1] }));
   World.spots(6, 8, 0.15, 0.7).forEach((s) => DECOR.push({ p: s.p, n: 'bow', size: 1.1 + s.r * 0.3, col: [1, 1, 1] }));
   World.spots(18, 9, 0.05, 0.9).forEach((s) => DECOR.push({ p: s.p, n: 'pearl', size: 0.32 + s.r * 0.15, col: [1, 1, 1] }));
   World.spots(22, 10, 0.05, 0.9).forEach((s) => DECOR.push({ p: s.p, n: 'star5', size: 0.45 + s.r * 0.35, col: [1, 1, 1], glow: 1 }));
   World.spots(30, 11, 0.02, 0.95).forEach((s) => DECOR.push({ p: [s.p[0] * 1.02, s.p[1], s.p[2]], n: 'glow', size: 0.22, col: [0.55, 0.95, 1], glow: 1 }));
-  const LIGHTS = World.spots(40, 12, 0.03, 0.92).map((s) => ({ p: s.p, ph: s.r * 6.28, size: 0.5 + s.r * 0.6 }));
-  const tmAt = (y) => clamp((S.theme * 1.5 - y / 12) / 0.5);
+  const LIGHTS = World.spots(90, 12, 0.03, 0.94).map((s) => ({ p: s.p, ph: s.r * 6.28, size: 0.42 + s.r * 0.6, h: s.t }));
+  // 樱粉色从树顶的星星往下流（与 gl.js 里笔触的波前一致）
+  const tmAt = (y) => clamp((S.theme * 1.5 - (1 - clamp(y / 12))) / 0.5);
   // 冰湖物件的落脚点
   const LANT_H = 4.4, HEAD = 0.665;
   const lantHead = (i) => { const L = LK.lanterns[i]; return [L[0], LY + LANT_H * HEAD, L[2]]; };
@@ -503,14 +547,15 @@ const E = (() => {
       else if (o.k === 'dot') spr('dot', o.p, o.s, o.col, oa * o.a, { world: true });
       else if (o.k === 'streak') spr('streak', o.p, o.s, o.col, oa * o.a, { world: true, pass: sky });
       else if (o.k === 'cloud') spr('cloud', o.p, o.s, o.col, o.a * (1 - 0.7 * S.lakeVis), { world: true, occ: o.occ });
+      else if (o.k === 'flake') spr('flake', o.p, o.s, o.col, oa * o.a, { world: true, pass: sky, rot: o.rot });
     }
     if (S.lakeVis > 0.003) lakeSprites(t);
     // 角色与礼物
     const jc = S.joy.cats, js = S.joy.snowman;
     const hopS = Math.max(0, Math.sin(clamp(js) * Math.PI * 2)) * 0.5;
     const sp = PROPS.snowman;
-    spr(js > 0 ? 'snowmanJoy' : 'snowman', [sp[0], sp[1] + hopS, sp[2]], 3.3, [1, 1, 1], 1, { mode: 'y', anchor: 'b', occ: 1 });
-    const cp = PROPS.cats, hopC = Math.max(0, Math.sin(clamp(jc) * Math.PI * 3)) * 0.18;
+    spr(js > 0 ? 'snowmanJoy' : 'snowman', [sp[0], sp[1] + hopS, sp[2]], 3.3, [1, 1, 1], 1, { mode: 'y', anchor: 'b', occ: 1, rot: REDUCED ? 0 : Math.sin(t * 0.9) * 0.03 });
+    const cp = PROPS.cats, hopC = Math.max(0, Math.sin(clamp(jc) * Math.PI * 3)) * 0.18 + (REDUCED ? 0 : Math.max(0, Math.sin(t * 1.7)) * 0.03);
     spr(jc > 0 ? 'catsJoy' : 'cats', [cp[0], cp[1] + hopC, cp[2]], 2.2, [1, 1, 1], 1, { mode: 'y', anchor: 'b', occ: 1 });
     const gp = PROPS.gift, lid = S.giftOpen;
     spr('giftBody', gp, 1.2, [1, 1, 1], 1, { mode: 'y', anchor: 'b', occ: 1 });
@@ -532,14 +577,30 @@ const E = (() => {
         spr(d.n, d.p, d.size * backOut(m), d.col, tw, { occ: d.glow ? 0 : 0.9 });
       }
     }
-    // 树上小灯：点亮后闪烁
-    if (S.starPower > 0) {
+    // 树上小灯：跟着暖光一路从下往上亮，刚亮的那一下更亮
+    const lv = Math.max(S.warm, S.starPower);
+    if (lv > 0) {
       for (const l of LIGHTS) {
         const m = tmAt(l.p[1]);
-        const col = [lerp(1, 1, m), lerp(0.86, 0.8, m), lerp(0.55, 0.9, m)];
-        const on = clamp((S.starPower * 1.35 - (1 - l.p[1] / 12)) * 4);
-        spr('glow', l.p, l.size, col, on * (0.35 + 0.35 * Math.sin(t * 2 + l.ph)), { occ: 0 });
+        const col = [1, lerp(0.86, 0.8, m), lerp(0.55, 0.9, m)];
+        const d = lv * 1.06 - l.h, on = clamp(d * 10), fresh = Math.exp(-Math.max(0, d) * 26) * on;
+        if (on <= 0) continue;
+        let wave = 0;
+        for (const pu of S.pulses) {
+          const age = t - pu.t0, dd = Math.abs(l.h - pu.h) - age * 0.55;
+          wave += Math.exp(-dd * dd * 140) * Math.exp(-age * 0.8);
+        }
+        wave = Math.min(1.4, wave);
+        spr('glow', l.p, l.size * (1 + fresh * 1.4 + wave * 1.3), col, (on * (0.42 + 0.3 * Math.sin(t * 2 + l.ph)) + fresh * 0.5 + wave * 0.7) * (1 - 0.5 * m), { occ: 0 });
       }
+    }
+    // 指尖按住的那一点光
+    const em = S.ember;
+    if (em.a > 0.003) {
+      const pul = REDUCED ? 1 : 0.85 + 0.15 * Math.sin(t * 7);
+      spr('glow', em.p, 3 * pul, [1, .74, .42], em.a * 0.6, { pass: front });
+      spr('glow', em.p, 1, [1, .97, .88], em.a, { pass: front });
+      spr('spark4', em.p, 2 * pul, [1, .93, .8], em.a * 0.85, { pass: front, rot: t * 0.9 });
     }
     // 树顶星
     if (S.prog[2] > 0.85) {
@@ -554,7 +615,21 @@ const E = (() => {
     for (const s of snow) {
       if (s.a <= 0) continue;
       if (s.conf) spr('confetti', [s.x, s.y, s.z], s.s, s.col, s.a * 0.9, { rot: s.rot, occ: 0.6 });
-      else spr('dot', [s.x, s.y, s.z], s.s, s.col, s.a * 0.85, {});
+      else spr('dot', [s.x, s.y, s.z], s.s, s.col, s.a * (0.62 + 0.3 * Math.sin(t * 2.6 + s.rot * 3)), {});
+    }
+    // 心形气球（写着收信人的名字）
+    if (S.balloon.a > 0.01) {
+      const bl = S.balloon, bob = REDUCED ? 0 : Math.sin(t * 1.1) * 0.35;
+      spr('balloon', [bl.p[0], bl.p[1] + bob, bl.p[2]], bl.size || 8.4, [1, 1, 1], bl.a, { world: true, mode: 'y', anchor: 'b', occ: 0.9, rot: REDUCED ? 0 : Math.sin(t * 0.8) * 0.05 });
+    }
+    // 前景虚化的雪片（离镜头越近越大越淡）
+    if (near.length) {
+      const fw = forward();
+      for (const f of near) {
+        const r = [f.p[0] - cam.pos[0], f.p[1] - cam.pos[1], f.p[2] - cam.pos[2]], dep = r[0] * fw[0] + r[1] * fw[1] + r[2] * fw[2];
+        if (dep < 0.9) continue;
+        spr('glow', f.p, f.s * (1 + 1.6 / dep), [1, 1, 1], f.a * clamp((dep - 0.9) / 1.2) * (0.75 + 0.25 * Math.sin(t * 1.3 + f.ph)), { world: true, pass: front });
+      }
     }
     // 小星光（从树顶落下来、带路的那一粒）
     const st = S.spirit;
@@ -621,6 +696,12 @@ const E = (() => {
   }
   const hitProp = (x, y, p, h, ar) => hitBoard(x, y, p, h, ar, 6, false);
   const hitWorld = (x, y, p, h, ar, pad = 12) => hitBoard(x, y, p, h, ar, pad, true);
+  function balloonHit(x, y) {
+    const bl = S.balloon; if (bl.a < 0.5 || bl.free) return false;
+    const sz = bl.size || 8.4;
+    return hitBoard(x, y, [bl.p[0], bl.p[1] + sz * 0.42, bl.p[2]], sz * 0.58, atlasMap.balloon.ar * 1.7, 10, true);
+  }
+  function releaseBalloon() { const bl = S.balloon; if (bl.free) return; bl.free = true; bl.vy = 0.4; }
   function nearScreen(x, y, p, px) { const a = project(toGlobe(p)); return a && Math.hypot(a.x - x, a.y - y) < px; }
   function nearWorld(x, y, p, px) { const a = project(p); return a && Math.hypot(a.x - x, a.y - y) < px; }
   function hitPlane(x, y, py) {
@@ -631,6 +712,7 @@ const E = (() => {
   }
 
   /* —— 输入 —— */
+  const zoomable = () => !!(cam.mode && !cam.mode.noZoom); // 每一幕都能缩放
   const ptrs = new Map();
   let down = null, pinch0 = 0, zoom0 = 1;
   let handlers = { tap() {}, drag() {}, release() {} };
@@ -638,8 +720,13 @@ const E = (() => {
     cv.addEventListener('pointerdown', (e) => {
       cv.setPointerCapture && cv.setPointerCapture(e.pointerId);
       ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (ptrs.size === 1) down = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, t: performance.now(), lt: performance.now(), moved: false, vx: 0, vy: 0 };
-      else if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); zoom0 = cam.user.zoom; down && (down.moved = true); }
+      if (ptrs.size === 1) {
+        down = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, t: performance.now(), lt: performance.now(), moved: false, vx: 0, vy: 0 };
+        handlers.press && handlers.press(e.clientX, e.clientY);
+      } else if (ptrs.size === 2) {
+        const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); zoom0 = cam.user.zoom; down && (down.moved = true);
+        handlers.lift && handlers.lift();
+      }
       cam.user.drag = true; cam.user.idle = 0;
     });
     cv.addEventListener('pointermove', (e) => {
@@ -647,7 +734,7 @@ const E = (() => {
       ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (ptrs.size === 2) {
         const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
-        if (pinch0 > 0 && cam.mode && cam.mode.free) cam.user.zoom = clamp(zoom0 * pinch0 / d, 0.62, 1.4);
+        if (pinch0 > 0 && zoomable()) cam.user.zoom = clamp(zoom0 * pinch0 / d, 0.5, 1.5);
         return;
       }
       if (!down) return;
@@ -655,7 +742,7 @@ const E = (() => {
       if (!down.moved && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 7) down.moved = true;
       if (down.moved) {
         down.vx = lerp(down.vx, dx / dtm * 1000, 0.5); down.vy = lerp(down.vy, dy / dtm * 1000, 0.5);
-        handlers.drag(dx, dy, down.vx, down.vy);
+        handlers.drag(dx, dy, down.vx, down.vy, e.clientX, e.clientY);
       }
       down.lx = e.clientX; down.ly = e.clientY; down.lt = now;
     });
@@ -664,6 +751,7 @@ const E = (() => {
       ptrs.delete(e.pointerId);
       if (ptrs.size > 0) return;
       cam.user.drag = false;
+      handlers.lift && handlers.lift();
       if (down && !down.moved && performance.now() - down.t < 600) handlers.tap(e.clientX, e.clientY);
       else if (down) handlers.release(down.vx, down.vy);
       down = null; pinch0 = 0;
@@ -672,7 +760,8 @@ const E = (() => {
     cv.addEventListener('pointercancel', end);
     cv.addEventListener('wheel', (e) => {
       e.preventDefault();
-      if (cam.mode && cam.mode.free) cam.user.zoom = clamp(cam.user.zoom * Math.exp(e.deltaY * 0.0012), 0.62, 1.4);
+      if (zoomable()) cam.user.zoom = clamp(cam.user.zoom * Math.exp(e.deltaY * 0.0012), 0.5, 1.5);
+      cam.user.idle = 0;
     }, { passive: false });
     // 摇手机
     let lastAcc = null;
@@ -717,7 +806,7 @@ const E = (() => {
       vp: VP, invVP: IVP, cam: cam.pos, focal: (H / 2) / th, near: 0.5, pxA: 2 * th / H, time: S.t,
       look: [yaw, Math.atan2(cam.look[1] - cam.pos[1], Math.hypot(cam.look[0] - cam.pos[0], cam.look[2] - cam.pos[2])), S.aurora],
       prog: S.prog, theme: S.theme, model, order, sprites: spArr, nSprites: nS + nM + nF, passes,
-      globe: { c: toGlobe(G.c), r: G.r }, fx: [S.frost, S.flash, S.bloom, S.glassA],
+      globe: { c: toGlobe(G.c), r: G.r }, fx: [S.frost, S.flash, S.bloom, S.glassA], shine: S.shine,
       tx: [S.letterA, S.tip ? S.tip.u : -1, S.tip ? S.tip.v : -1, S.tipGlow],
     });
     // 明信片截图：必须在同一帧画完之后立刻读
@@ -758,8 +847,8 @@ const E = (() => {
 
   return {
     S, cam, PARAM, COARSE, REDUCED, PROPS, STAR, T, G, LK, LY,
-    start, tween, wait, killTweens, killKey, flash, orbit, path, rig, snapCam, crom, project, ray, shake, gatherSnow, burst, floater, ripple, meteor,
-    hitGlobe, hitTree, hitProp, hitWorld, nearScreen, nearWorld, hitPlane, toGlobe, ahead, fitDist, forward, lantHead,
+    start, tween, wait, killTweens, killKey, flash, orbit, path, rig, snapCam, crom, project, ray, shake, gatherSnow, burst, floater, ripple, puff, meteor,
+    hitGlobe, hitTree, hitProp, hitWorld, nearScreen, nearWorld, hitPlane, toGlobe, ahead, fitDist, forward, lantHead, balloonHit, releaseBalloon,
     setHandlers(h) { Object.assign(handlers, h); },
     letterChanged() { letterDirty = true; },
     snapshot: () => new Promise((res) => snapWaiters.push(res)),
