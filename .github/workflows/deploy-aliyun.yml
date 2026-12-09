@@ -1,0 +1,26 @@
+name: Deploy Christmas to Aliyun
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.ALIYUN_SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "${{ secrets.ALIYUN_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Sync to Aliyun /christmas/
+        run: |
+          ssh "${{ secrets.ALIYUN_USER }}@${{ secrets.ALIYUN_HOST }}" "mkdir -p /var/www/xinyi999.top/christmas"
+          rsync -avz --delete --exclude='.git/' --exclude='.github/' --exclude='AI_LOG.md' ./ "${{ secrets.ALIYUN_USER }}@${{ secrets.ALIYUN_HOST }}:/var/www/xinyi999.top/christmas/"
