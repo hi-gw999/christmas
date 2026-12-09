@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>如果你也喜欢</title>
+<meta name="claude:search" content="一个手机竖屏的互动告白网页：拧收音机调频，打着手电筒在雪夜街头找到你，加入 QQ 音乐或网易云的一起听房间或约好时间同时按播放，点歌台、黑胶唱片机逐句滚出告白和弹幕，年度听歌报告，我们的歌单，擦掉窗上的雾，默契小测验，唱片 A 面 B 面，可选的约会心意票，最后满屏荧光棒汇成爱心；还有每天解锁一首歌的“每日一首”，让对方自己选最喜欢的歌；同一个歌手主题下有通用告白、暗恋、热恋、异地恋、好朋友几种关系场景，制作时每段文案都能换一句和可长按保存的分享海报。带三步就能完成的制作面板和精简版、完整版两种长度，对方看完还能写一句回信。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+XiaoWei&family=Noto+Sans+SC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tender, late-night, a little melancholy, fan-to-fan
+   IDEA: a late-night radio request show that becomes a record player, then a shared night out
+   PICTURE: radio dial, torch-lit snowy street, spinning record, frosted window, ticket, sea of lights
+   COLOUR and TYPE: plum-black night, rose accent, warm gold, snow white; ZCOOL XiaoWei + Noto Sans SC
+   LAYOUT: one full-screen scene at a time, centred column, phone first */
+:root{color-scheme:dark;--bg:#150d13;--ink:#f7eef2;--mute:#b99aab;--rose:#ff6f91;--gold:#ffd6a0}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#3a1830 0%,var(--bg) 60%) fixed,var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans SC",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+h1,h2,.serif{font-family:"ZCOOL XiaoWei","Noto Serif SC",serif;font-weight:400}
+button,.btn{font:inherit;min-height:48px;padding:12px 26px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .15s,background .2s,opacity .4s}
+button:active,.btn:active{transform:scale(.96)}
+button:focus-visible,.btn:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.pri{background:var(--rose);border-color:var(--rose);color:#2a0a17;font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="snow" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0"></canvas>
+
+<style>
+.scene{position:fixed;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:max(56px,env(safe-area-inset-top)) 22px max(24px,env(safe-area-inset-bottom));opacity:0;pointer-events:none;transition:opacity .8s;overflow-y:auto}
+.scene.on{opacity:1;pointer-events:auto}
+.col{width:100%;max-width:420px;display:flex;flex-direction:column;align-items:center;gap:18px;margin:auto 0}
+.small{font-size:13px;color:var(--mute)}
+.hide{visibility:hidden;opacity:0}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.row>*{flex:1 1 140px;font-size:15px}
+.top{position:fixed;top:max(12px,env(safe-area-inset-top));left:14px;right:14px;z-index:6;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+.dots{display:flex;gap:5px;flex-wrap:wrap}
+.dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.2);transition:background .4s,width .4s}
+.dots i.on{background:var(--rose);width:18px;border-radius:4px}
+.mtag{pointer-events:auto;min-height:40px;padding:6px 14px;font-size:13px}
+.card{width:100%;border:1px solid rgba(255,255,255,.14);border-radius:22px;padding:22px 20px;background:linear-gradient(160deg,rgba(255,111,145,.12),rgba(255,255,255,.03))}
+</style>
+<div class="top"><div class="dots" id="dots"></div><button class="mtag hide" id="mtoggle" aria-label="背景音乐开关">♪ 音乐开</button></div>
+
+<style>
+.radio{width:100%;border-radius:26px;padding:22px 20px 24px;background:linear-gradient(170deg,#4a2238,#2a1220);box-shadow:0 26px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.12)}
+.grill{height:54px;border-radius:12px;margin-bottom:16px;background:radial-gradient(circle,rgba(0,0,0,.45) 1.6px,transparent 2px) 0 0/9px 9px,#3a1a2c}
+.dial{border-radius:12px;background:#120a10;padding:14px;position:relative;overflow:hidden}
+.freq{font-family:"ZCOOL XiaoWei",serif;font-size:42px;color:var(--gold);line-height:1;text-shadow:0 0 18px rgba(255,214,160,.45)}
+.freq.lock{color:var(--rose);text-shadow:0 0 22px var(--rose)}
+.ticks{height:22px;margin-top:10px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.35) 0 1px,transparent 1px 10px);position:relative}
+.needle{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--rose);box-shadow:0 0 8px var(--rose);left:0}
+.static{position:absolute;inset:0;pointer-events:none;opacity:.5;background:repeating-linear-gradient(0deg,rgba(255,255,255,.06) 0 1px,transparent 1px 3px);animation:st .2s steps(2) infinite}
+@keyframes st{50%{transform:translateY(2px)}}
+input[type=range]{width:100%;margin-top:18px;accent-color:var(--rose);height:32px}
+.themes{width:100%;display:grid;gap:8px}.themes .row button{flex:1 1 90px;min-height:40px;padding:6px 10px;font-size:14px}.themes .row+.row{margin-top:-2px}.themes .row button.on{background:var(--rose);border-color:var(--rose);color:#2a0a17}
+#type{font-size:clamp(26px,7.5vw,38px);line-height:1.35;min-height:4em;white-space:pre-line;margin:0}
+#type.on::after{content:"|";color:var(--rose);animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+</style>
+<section class="scene on" id="s1">
+  <div class="col">
+    <div class="radio">
+      <div class="grill"></div>
+      <div class="dial"><div class="static" id="static"></div>
+        <div class="freq" id="freq">FM 88.0</div>
+        <div class="ticks"><div class="needle" id="needle"></div></div>
+      </div>
+      <input type="range" id="tune" min="880" max="1080" value="880" aria-label="调频旋钮">
+      <div class="small" id="tuneHint"></div>
+    </div>
+    <h1 id="type"></h1>
+    <button class="pri hide" id="start">戴上耳机，开始</button>
+    <button id="calQuick" style="display:none">打开今天的一首</button>
+    <div class="small hide" id="sample1">现在看到的是示例，看完可以给 TA 做一个</div>
+  </div>
+</section>
+
+<style>
+#seekT{font-size:clamp(28px,8vw,38px);margin:0;min-height:1.4em}
+.street{position:relative;width:100%;height:min(58vh,460px);border-radius:20px;overflow:hidden;background:linear-gradient(#1a1430 0%,#2b1a33 70%,#e9e6f2 70.5%,#cfcbe0 100%);touch-action:none;cursor:none}
+.street .it{position:absolute;transform:translate(-50%,-50%);font-size:14px;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.1);color:#d8c9d3;white-space:nowrap}
+.street .it.snowy{background:rgba(60,40,70,.18);color:#4b3a55}
+.street .lamp{position:absolute;bottom:30%;width:4px;height:34%;background:#463550}
+.street .lamp::before{content:"";position:absolute;top:-8px;left:-8px;width:20px;height:10px;border-radius:10px 10px 2px 2px;background:var(--gold);box-shadow:0 10px 40px 16px rgba(255,214,160,.25)}
+.street .tgt{background:var(--rose);color:#2a0a17;font-weight:700;font-size:16px;box-shadow:0 0 24px var(--rose)}
+#torch{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transition:opacity 1.2s}
+</style>
+<section class="scene" id="s12">
+  <div class="col">
+    <h1 id="seekT"></h1>
+    <div class="street" id="street"><canvas id="torch"></canvas></div>
+    <div class="small" id="seekHint">手指按住拖动，当手电筒，找到 TA</div>
+    <button class="pri hide" id="seekNext">继续</button>
+  </div>
+</section>
+
+<style>
+.picks{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.picks button{font-size:15px;padding:12px 10px}
+.picks button.sel{background:var(--rose);border-color:var(--rose);color:#2a0a17;font-weight:700}
+.own{width:100%;display:flex;gap:8px}
+.own input{flex:1;font:16px/1.5 "Noto Sans SC",sans-serif;padding:10px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);color:var(--ink);user-select:text;-webkit-user-select:text}
+.own button{flex:none;padding:10px 18px}
+</style>
+<section class="scene" id="s13">
+  <div class="col">
+    <h2 style="font-size:clamp(26px,7.5vw,32px);margin:0" id="pickQ">你最喜欢他的哪首？</h2>
+    <div class="small">你选哪首，今晚就为你放哪首</div>
+    <div class="picks" id="picks"></div>
+    <div class="own"><input id="ownSong" placeholder="都不是？写下你最喜欢的" aria-label="自己写歌名"><button id="ownOk">就这首</button></div>
+  </div>
+</section>
+
+<style>
+.ear{display:flex;align-items:center;justify-content:center;gap:4px}
+.ear svg{width:120px;height:64px}
+.room{width:100%;font-size:17px;min-height:56px}
+.cd{font-family:"ZCOOL XiaoWei",serif;font-size:44px;color:var(--gold);line-height:1.1;margin:8px 0 0}
+.card .t2{font-size:15px;color:#ead7df}
+</style>
+<section class="scene" id="s2">
+  <div class="col">
+    <div class="ear" aria-hidden="true"><svg viewBox="0 0 120 64"><path d="M20 10 C20 50 60 30 60 54 C60 30 100 50 100 10" fill="none" stroke="#b99aab" stroke-width="2"/><circle cx="20" cy="10" r="8" fill="#ff6f91"/><circle cx="100" cy="10" r="8" fill="#ffd6a0"/></svg></div>
+    <h2 style="font-size:28px;margin:0">耳机一人一只</h2>
+    <p class="small" style="margin:0" id="listenSub">选一种一起听的方式</p>
+    <a class="btn pri room" id="roomBtn" target="_blank" rel="noopener" style="display:none"></a>
+    <div class="card" id="syncBox" style="display:none"><div class="t2" id="syncTxt"></div><div class="cd" id="cd"></div></div>
+    <div style="width:100%;display:grid;gap:12px">
+      <div class="row"><a class="btn" id="qq" target="_blank" rel="noopener">去 QQ 音乐放原曲</a><a class="btn" id="ne" target="_blank" rel="noopener">去网易云放原曲</a></div>
+      <button id="already">我已经在放了，继续 →</button>
+      <button id="piano">听原创钢琴曲 ♪</button>
+    </div>
+  </div>
+</section>
+
+<style>
+.onair{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--rose);letter-spacing:.1em}
+.onair i{width:8px;height:8px;border-radius:50%;background:var(--rose);animation:pulse 1.4s infinite}
+@keyframes pulse{50%{opacity:.25}}
+#s3 .card h2{font-size:clamp(24px,7vw,30px);line-height:1.35;margin:14px 0}
+#s3 .card p{margin:0;color:#ead7df;font-size:17px;text-align:left}
+.sig{margin-top:14px!important;text-align:right!important;color:var(--mute)!important;font-size:14px!important}
+</style>
+<section class="scene" id="s3">
+  <div class="col">
+    <div class="card"><div class="onair"><i></i>ON AIR · 今晚的点歌台</div><h2 id="rtitle"></h2><p id="rmsg"></p><p class="sig" id="rsig"></p></div>
+    <button class="pri" id="toPlayer">放这张唱片</button>
+  </div>
+</section>
+
+<style>
+.deck{position:relative;width:min(80vw,310px);aspect-ratio:1.12;border-radius:20px;background:linear-gradient(160deg,#5a2b44,#2b1321);box-shadow:0 26px 60px rgba(0,0,0,.6);display:grid;place-items:center start;padding-left:6%}
+.disc{width:74%;aspect-ratio:1;border-radius:50%;position:relative;background:repeating-radial-gradient(circle,#111 0 2px,#1d1d1d 2px 4px);box-shadow:0 10px 30px rgba(0,0,0,.6),inset 0 0 0 2px #2c2c2c;animation:spin 5s linear infinite;animation-play-state:paused}
+.disc.play{animation-play-state:running}
+.disc::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 30deg,transparent 0 40deg,rgba(255,255,255,.12) 55deg,transparent 70deg 220deg,rgba(255,255,255,.08) 235deg,transparent 250deg)}
+.label{position:absolute;inset:33%;border-radius:50%;background:radial-gradient(circle,var(--bg) 0 7%,var(--rose) 8% 100%);display:grid;place-items:center;font-family:"ZCOOL XiaoWei",serif;color:#2a0a17;font-size:clamp(18px,6vw,28px)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.arm{position:absolute;right:9%;top:9%;width:10px;height:62%;transform-origin:50% 8px;transform:rotate(-28deg);transition:transform 1.2s ease}
+.arm.on{transform:rotate(6deg)}
+.arm::before{content:"";position:absolute;left:-9px;top:-9px;width:28px;height:28px;border-radius:50%;background:radial-gradient(circle,#ddd 0 30%,#888 32% 100%)}
+.arm::after{content:"";position:absolute;left:2px;top:8px;width:6px;height:100%;border-radius:3px;background:linear-gradient(90deg,#eee,#999)}
+.meta h2{font-size:24px;margin:0}
+.meta div{color:var(--mute);font-size:14px}
+.lyr{height:150px;overflow:hidden;width:100%;position:relative;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+.lyr ul{list-style:none;margin:0;padding:0;transition:transform .7s ease}
+.lyr li{height:50px;line-height:50px;color:var(--mute);font-size:16px;transition:color .5s,font-size .5s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lyr li.cur{color:var(--ink);font-size:19px;font-weight:700}
+.bar{width:100%;height:4px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--rose);transition:width .7s}
+#dm{position:fixed;left:0;right:0;top:70px;height:34%;pointer-events:none;z-index:3;overflow:hidden}
+.dmi{position:absolute;left:100%;white-space:nowrap;font-size:15px;padding:4px 12px;border-radius:999px;background:rgba(0,0,0,.35);animation:fly 7s linear forwards}
+@keyframes fly{to{transform:translateX(calc(-100vw - 100%))}}
+</style>
+<div id="dm"></div>
+<section class="scene" id="s4">
+  <div class="col" id="playerTap" style="gap:14px">
+    <div class="deck"><div class="disc" id="disc"><div class="label" id="dlabel"></div></div><div class="arm" id="arm"></div></div>
+    <div class="meta"><h2 id="ptitle"></h2><div id="psub"></div></div>
+    <div class="lyr"><ul id="lyr"></ul></div>
+    <div class="bar"><i id="prog"></i></div>
+    <div class="small">轻点屏幕，听下一句</div>
+  </div>
+</section>
+
+<style>
+.rep{width:100%;display:grid;gap:10px}
+.rr{border-radius:18px;padding:14px 18px;text-align:left;opacity:0;transform:translateY(18px);transition:opacity .6s,transform .6s}
+.rr.on{opacity:1;transform:none}
+.rr:nth-child(odd){background:var(--rose);color:#2a0a17}
+.rr:nth-child(even){background:var(--gold);color:#2a0a17}
+.rr span{font-size:13px;opacity:.75;display:block}
+.rr b{font-family:"ZCOOL XiaoWei",serif;font-weight:400;font-size:clamp(28px,8vw,36px);line-height:1.2}
+.kw{font-size:18px}.kw b{font-family:"ZCOOL XiaoWei",serif;font-weight:400;font-size:30px;color:var(--rose)}
+</style>
+<section class="scene" id="s11">
+  <div class="col">
+    <div class="small" id="repYear"></div>
+    <h2 style="font-size:28px;margin:0">我们的年度听歌报告</h2>
+    <div class="rep" id="rep"></div>
+    <div class="kw hide" id="kw">年度关键词：<b id="kwv"></b></div>
+    <button class="pri hide" id="repNext">继续</button>
+  </div>
+</section>
+
+<style>
+.pl{width:100%;display:grid;gap:10px;text-align:left}
+.tr{border-radius:16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);padding:14px 16px;cursor:pointer;transition:background .3s}
+.tr.open{background:rgba(255,111,145,.13);border-color:rgba(255,111,145,.4)}
+.tr .h{display:flex;align-items:center;gap:12px}
+.tr .n{font-family:"ZCOOL XiaoWei",serif;color:var(--rose);font-size:20px;width:22px}
+.tr .t{flex:1;font-weight:700}
+.tr .hrt{color:var(--rose);opacity:0;transition:opacity .4s}
+.tr.open .hrt{opacity:1}
+.tr .m{max-height:0;overflow:hidden;color:#ead7df;font-size:15px;transition:max-height .5s,margin .5s}
+.tr.open .m{max-height:160px;margin-top:10px}
+</style>
+<section class="scene" id="s5">
+  <div class="col">
+    <h2 style="font-size:28px;margin:0">我们的歌单</h2>
+    <div class="small">每首歌后面，都藏着一段关于你的事</div>
+    <div class="pl" id="pl"></div>
+    <button class="pri hide" id="toWin">下一站 →</button>
+  </div>
+</section>
+
+<style>
+.win{position:relative;width:min(84vw,340px);aspect-ratio:3/4;border-radius:18px;overflow:hidden;border:10px solid #3b1d2e;box-shadow:0 26px 60px rgba(0,0,0,.6),inset 0 0 0 2px #5a2b44;background:radial-gradient(circle at 50% 80%,#ffb38a55,transparent 60%),linear-gradient(#1c2340,#3a2540)}
+.win .sec{position:absolute;inset:0;display:grid;place-items:center;padding:14%;font-family:"ZCOOL XiaoWei",serif;font-size:clamp(22px,6.5vw,28px);line-height:1.5;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+.win .cross{position:absolute;inset:0;background:linear-gradient(#3b1d2e,#3b1d2e) 50% 0/8px 100% no-repeat,linear-gradient(#3b1d2e,#3b1d2e) 0 50%/100% 8px no-repeat;pointer-events:none;z-index:2}
+#fog{position:absolute;inset:0;width:100%;height:100%;touch-action:none;transition:opacity 1.2s;cursor:crosshair}
+</style>
+<section class="scene" id="s6">
+  <div class="col">
+    <h2 style="font-size:26px;margin:0">窗上起雾了</h2>
+    <div class="small">用手指擦一擦，看看我写了什么</div>
+    <div class="win"><div class="sec" id="secret"></div><canvas id="fog"></canvas><div class="cross"></div></div>
+    <button class="pri hide" id="toQuiz">我看到了</button>
+  </div>
+</section>
+
+<style>
+.quiz{width:100%;display:grid;gap:12px}
+.quiz h2{font-size:clamp(22px,6.5vw,28px);margin:0 0 6px;line-height:1.4}
+.quiz button{width:100%}
+.quiz button.ok{background:#4fd1a1;border-color:#4fd1a1;color:#06281c}
+.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+#toast{position:fixed;left:50%;bottom:max(40px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;background:#fff;color:#2a0a17;padding:10px 18px;border-radius:999px;font-size:15px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90vw}
+#toast.on{opacity:1}
+</style>
+<section class="scene" id="s7"><div class="col"><div class="small" id="qnum"></div><div class="quiz" id="quiz"></div></div></section>
+<div id="toast"></div>
+
+<style>
+.flip{width:min(82vw,330px);aspect-ratio:1;perspective:1200px;cursor:pointer}
+.flip .in{position:relative;width:100%;height:100%;transition:transform .9s;transform-style:preserve-3d}
+.flip.b .in{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:50%;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18%;background:repeating-radial-gradient(circle,#141014 0 2px,#201820 2px 4px);box-shadow:0 20px 50px rgba(0,0,0,.6)}
+.face.back{transform:rotateY(180deg);background:repeating-radial-gradient(circle,#2a1020 0 2px,#341528 2px 4px)}
+.face b{font-family:"ZCOOL XiaoWei",serif;font-weight:400;font-size:22px;color:var(--rose)}
+.face p{margin:8px 0 0;font-size:15px;line-height:1.6}
+</style>
+<section class="scene" id="s8">
+  <div class="col">
+    <div class="small">这张唱片有两面</div>
+    <div class="flip" id="flip" role="button" tabindex="0" aria-label="翻转唱片"><div class="in">
+      <div class="face"><b>A 面 · 想对你说的话</b><p id="sideA"></p></div>
+      <div class="face back"><b>B 面 · 没敢说的话</b><p id="sideB"></p></div>
+    </div></div>
+    <div class="small" id="flipHint">点唱片，翻到 B 面</div>
+    <button class="pri hide" id="toAsk"></button>
+  </div>
+</section>
+
+<style>
+#s9 h1{font-size:clamp(28px,8vw,38px);line-height:1.35;margin:0}
+.yn{position:relative;width:100%;height:150px}
+.yn button{position:absolute;top:40px;width:120px}
+#yes{left:calc(50% - 135px)}#no{left:calc(50% + 15px);transition:left .25s,top .25s}
+.ticket{display:none;width:min(88vw,360px)}
+.tk{display:flex;filter:drop-shadow(0 22px 40px rgba(0,0,0,.6));width:100%}
+.tk .main{flex:1;background:linear-gradient(150deg,#ffe3ec,#ffd6a0);color:#2a0a17;padding:18px 16px;border-radius:16px 0 0 16px;text-align:left}
+.tk .main h3{font-family:"ZCOOL XiaoWei",serif;font-weight:400;font-size:24px;margin:2px 0 10px;line-height:1.2}
+.tk .kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:13px}
+.tk .kv span:nth-child(odd){color:#8a4a62}
+.tk .stub{width:92px;background:var(--rose);color:#2a0a17;border-radius:0 16px 16px 0;border-left:2px dashed #2a0a1766;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:12px;cursor:pointer;transition:transform 1s,opacity 1s;padding:8px}
+.tk .stub b{font-family:"ZCOOL XiaoWei",serif;font-weight:400;font-size:20px;writing-mode:vertical-rl}
+.tk .stub.torn{transform:translate(40px,120px) rotate(28deg);opacity:0}
+</style>
+<section class="scene" id="s9">
+  <div class="col" id="ask"><h1 id="askq"></h1><div class="yn"><button class="pri" id="yes">好呀</button><button id="no">不要</button></div></div>
+  <div class="col ticket" id="ticket">
+    <div class="small">这不是真的门票，是一个约定</div>
+    <div class="tk">
+      <div class="main"><div class="small" style="color:#8a4a62">心意票 · ADMIT TWO</div><h3 id="tkTitle"></h3>
+        <div class="kv"><span>持票人</span><span id="tkWho"></span><span>时间</span><span id="tkDate"></span><span>座位</span><span id="tkSeat"></span><span>票价</span><span id="tkPrice"></span></div></div>
+      <div class="stub" id="stub" role="button" tabindex="0" aria-label="撕下票根"><b>票根</b>点我撕下</div>
+    </div>
+    <div class="small" id="stubTxt">撕下票根，你留一半，我留一半</div>
+    <button class="pri hide" id="toSea">走吧 →</button>
+  </div>
+</section>
+
+<style>
+#sea{position:fixed;inset:0;width:100%;height:100%;z-index:1;opacity:0;transition:opacity 1.5s;pointer-events:none}
+#sea.on{opacity:1}
+#s10{justify-content:flex-start;z-index:2}
+#s10 h2{font-size:clamp(26px,7vw,34px);margin:0;line-height:1.45;white-space:pre-line;text-shadow:0 2px 20px #000}
+#s10 .links{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px 6px;font-size:14px;color:var(--mute)}
+#s10 .links a,#s10 .links button{color:var(--ink);text-decoration:none;background:none;border:0;min-height:40px;padding:4px 6px;font-size:14px;display:inline-flex;align-items:center}
+#s10 .fi{opacity:0;transform:translateY(14px);transition:opacity 1.4s ease,transform 1.4s ease;pointer-events:none}
+#s10 .fi.in{opacity:1;transform:none;pointer-events:auto}
+#s10 .foot{position:fixed;left:22px;right:22px;bottom:max(22px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;align-items:center;max-width:420px;margin:0 auto}
+</style>
+<canvas id="sea"></canvas>
+<section class="scene" id="s10">
+  <div class="col" style="margin:4vh 0 0"><h2 id="finalTxt" class="fi"></h2><div class="small fi" id="waveHint">轻点屏幕，挥一挥荧光棒</div></div>
+  <div class="foot" id="foot">
+    <button class="pri fi" id="replyBtn" style="width:100%;min-height:54px;font-size:17px">回 TA 一句</button>
+    <div class="row fi" style="width:100%"><button id="calBtn">每日一首</button><button id="posterBtn">生成分享海报</button></div>
+    <div class="links fi"><a id="qq2" target="_blank" rel="noopener"></a><span>·</span><button id="replay">再看一遍</button><span class="mkSep">·</span><button id="make">我也要做一个</button></div>
+    <button id="make2" style="display:none" aria-hidden="true"></button>
+    <button class="pri fi" id="makeBig" style="width:100%;min-height:54px;font-size:17px;display:none">给 TA 也做一个</button>
+  </div>
+</section>
+
+<style>
+.ov{position:fixed;inset:0;z-index:45;background:rgba(10,5,9,.96);overflow-y:auto;display:none;padding:max(20px,env(safe-area-inset-top)) 18px 40px}
+.ov.on{display:block}
+.ov .in2{max-width:460px;margin:0 auto;display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center}
+.ov .hd{width:100%;display:flex;justify-content:space-between;align-items:center}
+.ov .hd h2{font-size:26px;margin:0;text-align:left}
+.adv{width:100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.door{aspect-ratio:1;border-radius:12px;min-height:0;padding:0;font-family:"ZCOOL XiaoWei",serif;font-size:clamp(15px,4.4vw,20px);border:0;color:#2a0a17;position:relative}
+.door:nth-child(3n+1){background:var(--rose)}.door:nth-child(3n+2){background:var(--gold)}.door:nth-child(3n){background:#c98bab}
+.door.lock{background:rgba(255,255,255,.07)!important;color:var(--mute)}
+.door.opened{opacity:.45}
+.door.opened::after{content:"♥";position:absolute;right:5px;bottom:2px;font-size:12px}
+.door.today{box-shadow:0 0 0 3px #fff,0 0 22px var(--rose);animation:pulse2 1.6s infinite}
+@keyframes pulse2{50%{box-shadow:0 0 0 3px #fff,0 0 6px var(--rose)}}
+.door.xmas{grid-column:span 5;aspect-ratio:auto;height:56px}
+.adv.week{grid-template-columns:repeat(3,minmax(0,1fr))}.adv.week .door{aspect-ratio:1.4;font-size:clamp(17px,5vw,22px)}.adv.week .door:last-child{grid-column:span 3;aspect-ratio:auto;height:60px}
+.gift{width:100%;border-radius:22px;padding:24px 20px;background:linear-gradient(160deg,#ffe3ec,#ffd6a0);color:#2a0a17;display:none}
+.gift.on{display:block;animation:pop .5s}
+@keyframes pop{from{transform:scale(.8);opacity:0}}
+.gift b{font-family:"ZCOOL XiaoWei",serif;font-weight:400;font-size:20px;color:#b3264f}
+.gift .gsong{font-family:"ZCOOL XiaoWei",serif;font-size:clamp(28px,8vw,36px);line-height:1.2;margin:6px 0 0;color:#2a0a17}
+.gift .gok{border:0;background:none;color:#8a4a62;min-height:40px;margin-top:6px}
+.gift a.btn{border-color:#2a0a1744;color:#2a0a17;min-height:42px;font-size:14px}
+.gift p{font-family:"ZCOOL XiaoWei",serif;font-size:clamp(22px,6.5vw,28px);line-height:1.5;margin:8px 0 14px}
+.gift button{border-color:#2a0a1744;color:#2a0a17;min-height:42px;font-size:14px}
+#posterImg{width:100%;max-width:360px;border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.6);-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
+</style>
+<div class="ov" id="calOv" role="dialog" aria-label="每日一首">
+  <div class="in2">
+    <div class="hd"><h2 id="calTitle">每日一首</h2><button id="calClose" aria-label="关闭">✕</button></div>
+    <div class="small" id="calSub"></div>
+    <div class="gift" id="gift"><b id="giftDay"></b><div class="gsong" id="giftSong"></div><p id="giftTxt"></p><div class="row"><a class="btn" id="giftListen" target="_blank" rel="noopener">去听这首</a><button id="giftPoster">做成海报</button></div><button class="gok" id="giftOk">收下了</button></div>
+    <div class="adv" id="adv"></div>
+  </div>
+</div>
+<div class="ov" id="posterOv" style="z-index:46;background:#120a10" role="dialog" aria-label="分享海报">
+  <div class="in2">
+    <div class="hd"><h2>分享海报</h2><button id="posterClose" aria-label="关闭">✕</button></div>
+    <div class="small" id="posterTip">正在生成……</div>
+    <img id="posterImg" alt="分享海报">
+  </div>
+</div>
+
+<style>
+#maker{position:fixed;inset:0;z-index:40;background:radial-gradient(120% 60% at 50% 0%,#3a1830,#120a10 70%) fixed,#120a10;overflow-y:auto;display:none;user-select:text;-webkit-user-select:text}
+#maker.on{display:block}
+.mk{max-width:480px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 18px 56px;display:grid;gap:22px;text-align:left}
+.mk-top{display:flex;justify-content:space-between;align-items:center}
+.mk-top h2{font-size:28px;margin:0}
+.mk-top button{min-height:40px;padding:6px 14px}
+.pv{display:flex;gap:16px;align-items:center;padding:18px;border-radius:22px;background:linear-gradient(150deg,rgba(255,111,145,.2),rgba(255,214,160,.08));border:1px solid rgba(255,255,255,.12)}
+.pv .vin{flex:none;width:78px;height:78px;border-radius:50%;background:repeating-radial-gradient(circle,#111 0 2px,#1e1e1e 2px 4px);display:grid;place-items:center;box-shadow:0 8px 20px rgba(0,0,0,.5);animation:spin 6s linear infinite}
+.pv .vin b{width:32px;height:32px;border-radius:50%;background:var(--rose);display:grid;place-items:center;color:#2a0a17;font:400 16px "ZCOOL XiaoWei",serif}
+.pv small{display:block;font-size:12px;color:var(--mute)}
+.pv strong{display:block;font:400 21px/1.35 "ZCOOL XiaoWei",serif;margin:3px 0}
+.pv em{font-style:normal;font-size:13px;color:var(--gold)}
+.st{display:grid;gap:10px}
+.st h3{margin:0;font-size:15px;font-weight:700;display:flex;gap:8px;align-items:center}
+.st h3 i{font-style:normal;flex:none;width:22px;height:22px;border-radius:50%;background:var(--rose);color:#2a0a17;display:grid;place-items:center;font-size:13px}
+.rel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.rel button{display:grid;justify-items:start;align-content:center;gap:0;text-align:left;border-radius:16px;padding:10px 14px;min-height:60px}
+.rel button b{font-size:15px}.rel button small{font-size:12px;color:var(--mute)}
+.rel button.on{background:rgba(255,111,145,.2);border-color:var(--rose)}
+.rel button.on small{color:#ffc2d1}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fld{display:grid;gap:6px;font-size:13px;color:var(--mute)}
+.mk input,.mk textarea,.mk select{font:16px/1.5 "Noto Sans SC",sans-serif;padding:11px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:var(--ink);width:100%}
+.mk input:focus,.mk textarea:focus,.mk select:focus{border-color:var(--rose);outline:none;box-shadow:0 0 0 3px rgba(255,111,145,.25)}
+.mk input::placeholder,.mk textarea::placeholder{color:#8f7484}
+.mk select option{color:#000}
+.seg{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:18px;background:rgba(255,255,255,.06)}
+.seg button{border:0;border-radius:14px;min-height:54px;display:grid;gap:0;padding:6px;background:none}
+.seg button small{font-size:12px;color:var(--mute)}
+.seg button.on{background:var(--ink);color:#2a0a17}.seg button.on small{color:#6a4a5a}
+.go{display:grid;gap:10px}
+.go .pri,.adv2>.pri{min-height:56px;font-size:17px}
+.more{justify-self:center;border:0!important;background:none!important;color:var(--gold);font-size:15px;min-height:44px}
+.adv2{display:none;gap:10px}.adv2.on{display:grid}
+.sec{border-radius:18px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1)}
+.sec[open]{background:rgba(255,255,255,.06)}
+.sec summary{list-style:none;cursor:pointer;padding:15px 16px;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}
+.sec summary::-webkit-details-marker{display:none}
+.sec summary b{font-size:16px}
+.sec summary span{grid-column:1;font-size:12px;color:var(--mute)}
+.sec summary em{grid-row:1/3;grid-column:2;font-style:normal;color:var(--mute);font-size:20px;transition:transform .3s}
+.sec[open] summary em{transform:rotate(90deg)}
+.sec .bd{padding:2px 16px 18px;display:grid;gap:14px}
+.sub{font-size:12px;color:var(--gold);margin:4px 0 -6px}
+.qz{display:grid;gap:8px;padding:12px;border-radius:14px;background:rgba(0,0,0,.2)}
+.chk{display:flex;flex-wrap:wrap;gap:8px}
+.chk label,.tg{display:flex;align-items:center;gap:8px;font-size:14px;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.06);min-height:40px;color:var(--ink)}
+.tg{border-radius:14px;padding:10px 12px}
+.chk input,.tg input{width:18px!important;height:18px;padding:0!important;flex:none;accent-color:var(--rose)}
+.altrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.altrow .alt{min-height:34px;padding:4px 14px;font-size:13px;border-color:var(--gold);color:var(--gold)}
+.done{display:none;gap:16px;text-align:center;justify-items:center;padding-top:4vh}
+.done.on{display:grid}
+.done .ok{width:72px;height:72px;border-radius:50%;background:var(--rose);display:grid;place-items:center;color:#2a0a17;font-size:34px;box-shadow:0 0 40px rgba(255,111,145,.5)}
+.lnk{width:100%;font-size:13px;color:var(--gold);background:rgba(255,255,255,.05);padding:12px;border-radius:12px;word-break:break-all;max-height:88px;overflow:hidden;text-align:left}
+.tip{font-size:13px;color:var(--mute);background:rgba(255,255,255,.05);border-radius:14px;padding:12px 14px;text-align:left}
+</style>
+<style>
+#replyOv .rq{width:100%;display:grid;gap:12px}
+#rqChips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#rqChips button{min-height:40px;padding:6px 14px;font-size:14px}
+#rqTxt{font:18px/1.6 "ZCOOL XiaoWei",serif;padding:14px;border-radius:16px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:var(--ink);width:100%;user-select:text;-webkit-user-select:text}
+#rqOut{word-break:break-all;font-size:13px;color:var(--gold);background:rgba(255,255,255,.05);padding:12px;border-radius:12px;text-align:left;max-height:88px;overflow:hidden}
+#letter{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:24px;background:radial-gradient(120% 80% at 50% 0%,#3a1830,#150d13 65%)}
+#letter.on{display:flex}
+.lt{width:100%;max-width:400px;display:grid;gap:22px;justify-items:center;text-align:center}
+.env{position:relative;width:min(84vw,330px);aspect-ratio:1.5;cursor:pointer;margin-top:120px}
+.env .back{position:absolute;inset:0;border-radius:10px;background:#e9b98c}
+.env .paper{position:absolute;left:6%;right:6%;top:6%;height:150%;border-radius:8px;background:#fff8f2;color:#2a0a17;padding:18px 18px 0;text-align:left;transform:translateY(0);transition:transform 1.1s .5s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.env .paper b{font-weight:400;font-family:"ZCOOL XiaoWei",serif;font-size:18px;color:#8a4a62}
+.env .paper p{margin:0;font-family:"ZCOOL XiaoWei",serif;font-size:clamp(22px,6.5vw,28px);line-height:1.5}
+.env .paper i{font-style:normal;font-size:14px;color:#8a4a62;text-align:right}
+.env .paper small{font-size:12px;color:#b08a9b}
+.env .front{position:absolute;inset:0;border-radius:10px;background:linear-gradient(160deg,#ffd6a0,#f1b27e);clip-path:polygon(0 0,50% 55%,100% 0,100% 100%,0 100%);z-index:2;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.env .flap{position:absolute;left:0;right:0;top:0;height:60%;background:#f6c48f;clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top;transition:transform .6s;z-index:3}
+.env .seal{position:absolute;left:50%;top:52%;width:44px;height:44px;margin:-22px;border-radius:50%;background:var(--rose);z-index:4;display:grid;place-items:center;color:#2a0a17;font-family:"ZCOOL XiaoWei",serif;transition:opacity .3s}
+.env.open .flap{transform:rotateX(180deg);z-index:0}
+.env.open .seal{opacity:0}
+.env.open .paper{transform:translateY(-62%);z-index:1}
+#ltBtns{display:grid;gap:10px;width:100%;opacity:0;transition:opacity .8s;pointer-events:none}
+#ltBtns.on{opacity:1;pointer-events:auto}
+</style>
+<div class="ov" id="replyOv" role="dialog" aria-label="回信">
+  <div class="in2">
+    <div class="hd"><h2 id="rqTitle">回 TA 一句</h2><button id="rqClose" aria-label="关闭">✕</button></div>
+    <div class="rq" id="rqForm">
+      <div class="small">挑一句，或者自己写</div>
+      <div id="rqChips"></div>
+      <textarea id="rqTxt" rows="4" maxlength="80" placeholder="想对 TA 说的话（80 字以内）"></textarea>
+      <button class="pri" id="rqGo" style="min-height:54px">生成回信链接</button>
+    </div>
+    <div class="rq" id="rqDone" style="display:none">
+      <div class="small" id="rqTo"></div>
+      <div id="rqOut"></div>
+      <button class="pri" id="rqCopy" style="min-height:54px">复制链接</button>
+    </div>
+  </div>
+</div>
+<div id="letter" role="dialog" aria-label="回信">
+  <div class="lt">
+    <div class="small" id="ltFrom"></div>
+    <div class="env" id="env" role="button" tabindex="0" aria-label="打开信封">
+      <div class="back"></div>
+      <div class="paper"><b id="ltTo"></b><p id="ltMsg"></p><i id="ltSig"></i><small id="ltSong"></small></div>
+      <div class="front"></div><div class="flap"></div><div class="seal">启</div>
+    </div>
+    <div class="small" id="ltHint">点一下信封，拆开看看</div>
+    <div id="ltBtns"><button class="pri" id="ltAgain">再给 TA 点一首</button><button id="ltNew">也给别人做一个</button></div>
+  </div>
+</div>
+<div id="maker" role="dialog" aria-label="制作专属页面">
+<form class="mk" id="mform" novalidate>
+  <div class="mk-top"><h2>给 TA 点一首歌</h2><button type="button" id="mclose" aria-label="关闭">✕</button></div>
+  <div id="quick" style="display:grid;gap:22px">
+    <div class="pv" aria-hidden="true"><div class="vin"><b id="pvL">你</b></div><div><small id="pvS"></small><strong id="pvT"></strong><em id="pvF"></em></div></div>
+    <div class="st"><h3><i>1</i>你们是什么关系</h3><div class="rel" id="rel"></div><input type="hidden" name="theme"></div>
+    <div class="st"><h3><i>2</i>送给谁，来自谁</h3>
+      <div class="two"><label class="fld">送给<input name="to" placeholder="TA 的名字或昵称" maxlength="12" autocomplete="off"></label><label class="fld">来自<input name="from" placeholder="你的名字" maxlength="12" autocomplete="off"></label></div></div>
+    <div class="st" id="meetBox" style="display:none"><h3><i>3</i>下次见面是哪天</h3><label class="fld">每日一首会从今天数到见面这一天<input type="date" name="meet"></label></div>
+    <div class="st"><h3><i id="vNum">3</i>要多长</h3>
+      <div class="seg" id="seg"><button type="button" data-v="lite"><b>精简版</b><small>7 个环节 · 约 2 分钟</small></button><button type="button" data-v="full"><b>完整版</b><small>全部环节 · 约 5 分钟</small></button></div></div>
+    <div class="go"><button class="pri" type="submit">生成专属链接</button><button type="button" id="pvBtn">先预览一遍</button></div>
+    <button type="button" class="more" id="moreBtn">想写得更用心？展开全部设置 ▾</button>
+    <div class="adv2" id="adv2">
+      <div class="small" style="text-align:center">每一段都已经写好了，只改你想改的就行</div>
+      <details class="sec"><summary><b>开场和音乐</b><span>开场白、歌手、让 TA 选的歌、一起听</span><em>›</em></summary><div class="bd">
+        <label class="fld">开场白：如果你也喜欢……<input name="hook"></label>
+        <div class="two"><label class="fld">歌手<input name="singer"></label><label class="fld">默认的歌<input name="song"></label></div>
+        <label class="fld">让 TA 选歌时问一句<input name="pickQ"></label>
+        <label class="fld">让 TA 选的歌（一行一首）<textarea name="songs" rows="4"></textarea></label>
+        <label class="fld">收音机频率（88.0–108.0）<input name="fm" inputmode="decimal"></label>
+        <div class="sub">一起听（可以不填）</div>
+        <label class="fld">一起听房间链接：在 QQ 音乐或网易云开房间后，把邀请链接粘贴到这里<input name="room" inputmode="url" placeholder="https://..."></label>
+        <label class="fld">约好一起按播放的时间<input name="sync" placeholder="比如 22:00"></label>
+      </div></details>
+      <details class="sec"><summary><b>想说的话</b><span>点歌台留言、告白歌词、唱片 A / B 面、弹幕</span><em>›</em></summary><div class="bd">
+        <label class="fld">点歌台留言<textarea name="msg" rows="2"></textarea></label>
+        <label class="fld">告白“歌词”（一行一句）<textarea name="lyrics" rows="7"></textarea></label>
+        <label class="fld">唱片 A 面：想对你说的话<textarea name="a" rows="2"></textarea></label>
+        <label class="fld">唱片 B 面：没敢说的话<textarea name="b" rows="2"></textarea></label>
+        <label class="fld">唱片机上飘过的弹幕（一行一条，留空就不显示）<textarea name="dm" rows="3"></textarea></label>
+      </div></details>
+      <details class="sec"><summary><b>小游戏和回忆</b><span>年度报告、歌单、雾窗、默契题 · 完整版才有</span><em>›</em></summary><div class="bd">
+        <label class="fld">年度听歌报告（一行一项：标签|数值）<textarea name="rp" rows="4"></textarea></label>
+        <label class="fld">年度关键词<input name="kw"></label>
+        <label class="fld">我们的歌单（一行一首：歌名|回忆）<textarea name="pl" rows="4"></textarea></label>
+        <label class="fld">窗上的秘密<textarea name="secret" rows="2"></textarea></label>
+        <div class="qz"><div class="sub">默契题 1</div><input name="q1" placeholder="题目" aria-label="题目1"><input name="q1a" placeholder="选项 1" aria-label="题1选项1"><input name="q1b" placeholder="选项 2" aria-label="题1选项2"><input name="q1c" placeholder="选项 3" aria-label="题1选项3">
+          <label class="fld">正确答案<select name="q1k"><option value="0">选项 1</option><option value="1">选项 2</option><option value="2">选项 3</option></select></label></div>
+        <div class="qz"><div class="sub">默契题 2</div><input name="q2" placeholder="题目" aria-label="题目2"><input name="q2a" placeholder="选项 1" aria-label="题2选项1"><input name="q2b" placeholder="选项 2" aria-label="题2选项2"><input name="q2c" placeholder="选项 3" aria-label="题2选项3">
+          <label class="fld">正确答案<select name="q2k"><option value="0">选项 1</option><option value="1">选项 2</option><option value="2">选项 3</option></select></label></div>
+      </div></details>
+      <details class="sec"><summary><b>结尾和邀请</b><span>邀请 TA 做什么、心意票、结尾的话</span><em>›</em></summary><div class="bd">
+        <div class="two"><label class="fld">邀请什么<select name="inv" id="invSel"></select></label><label class="fld">心意票上的时间<input name="date"></label></div>
+        <label class="fld">邀请的话（不填就用默认的）<input name="ask"></label>
+        <label class="tg"><input type="checkbox" name="soft">让 TA 可以说“让我想想”（暗恋告白推荐打开）</label>
+        <label class="fld">TA 说“让我想想”之后显示<textarea name="softFin" rows="2"></textarea></label>
+        <label class="fld">结尾的话<textarea name="fin" rows="3"></textarea></label>
+      </div></details>
+      <details class="sec"><summary><b>每日一首</b><span>看完之后，每天再解锁一首他的歌</span><em>›</em></summary><div class="bd">
+        <label class="fld">怎么解锁<select name="calMode"><option value="week">连续 7 天，每天一首</option><option value="meet">每天一首，一直到下次见面</option><option value="xmas">每天一首，一直到圣诞节</option></select></label>
+        <label class="fld">每天的歌和一句话（一行一天：歌名|一句话；天数多于行数时会循环）<textarea name="cal" rows="8"></textarea></label>
+      </div></details>
+      <details class="sec"><summary><b>环节开关</b><span>单独打开或关掉某个环节</span><em>›</em></summary><div class="bd"><div class="chk" id="mods"></div></div></details>
+      <button class="pri" type="submit">生成专属链接</button>
+    </div>
+  </div>
+  <div class="done" id="done">
+    <div class="ok">✓</div>
+    <h2 style="margin:0;font-size:26px">链接生成好了</h2>
+    <div class="small" id="doneSub"></div>
+    <div class="lnk" id="out"></div>
+    <button class="pri" type="button" id="copy" style="width:100%;min-height:54px">复制链接</button>
+    <div class="row" style="width:100%"><button type="button" id="preview">自己先看一遍</button><button type="button" id="back">返回修改</button></div>
+    <div class="tip">发的时候先说一句“给你点了首歌，戴上耳机再点开”，比直接发一个链接更容易让 TA 点开。</div>
+  </div>
+</form>
+</div>
+
+<script>
+{
+/* shared defaults, then one preset per occasion; the sender can edit every line */
+const LITE_OFF=["s11","s5","s6","s7"];
+const BASE={soft:"",softFin:"没关系，慢慢想。\n这首歌，还是送给你。",to:"你",from:"一个喜欢你的人",fm:"99.9",room:"",sync:"",calMode:"week",meet:"",calStart:"",
+rp:"今年想你的次数|9999+ 次\n我们一起听过的歌|128 首\n凌晨还在聊天的夜晚|52 个\n你在我心里的排名|第 1 名",kw:"你",
+secret:"其实，从第一次见到你开始，我就想认识你了。",
+a:"谢谢你出现，让普通的日子都变成了有背景音乐的日子。",
+b:"其实我一直想问，你会不会也有一点点喜欢我。",
+inv:"snow",ask:"",date:"今年冬天",fin:"那就说好了。\n以后的每一首歌，\n都想和你一起听。",off:LITE_OFF,
+cal:"认真的雪|今天的第一首，送给你，也送给今年冬天\n刚刚好|今天也想你，刚刚好\n绅士|天冷了，外套借你，这是今天的绅士风度\n演员|今天不演了，就是想你\n其实|其实今天也有很多话，想跟你说\n你还要我怎样|你一笑，我就没办法了\n天外来物|最后一首：遇见你，像遇见天外来物"};
+const XUE="认真的雪\n演员\n绅士\n丑八怪\n刚刚好\n你还要我怎样\n其实\n天外来物";
+const XB={singer:"薛之谦",hook:"薛之谦",song:"认真的雪",songs:XUE,pickQ:"你最喜欢他的哪首？"};
+const PRE={
+fan:Object.assign({n:"通用告白"},XB,{
+msg:"今年冬天想送你一首歌，也想借它说几句话。",
+lyrics:"不知道从什么时候开始\n听到他的歌，就会想起你\n开心的时候，想第一个告诉你\n难过的时候，也想听你说说话\n今年的雪还没下\n我想先把这句话说给你听\n我喜欢你，很认真",
+pl:"《认真的雪》|今年第一场雪，我第一个想告诉的人是你。\n《演员》|那次我们闹别扭，我一个人听了一晚上，还好后来和好了。\n《绅士》|我想做那种，会把你放在第一位的人。\n《你还要我怎样》|你随口一句话，我就能开心一整天。",
+q1:"我第一次注意到你，是因为？",q1a:"你笑起来很好看",q1b:"你说话很温柔",q1c:"都对",q1k:"2",
+q2:"如果他开演唱会，你想和谁一起去？",q2a:"闺蜜",q2b:"一个人",q2c:"你",q2k:"2",
+dm:"前方高甜预警\n这是什么神仙点歌\n我先替TA答应了\n听哭了\n好羡慕\n这句好戳\n歌迷的浪漫\n请锁死\n收下这份认真"}),
+crush:Object.assign({n:"暗恋告白"},XB,{soft:"1",
+msg:"不太会说话，就让他的歌替我开个头吧。",
+lyrics:"听他的歌的时候，总会想起你\n你随口说的话，我都记得\n你发的朋友圈，我都看了好几遍\n我不确定你是不是也一样\n但这一次，我想认真一点\n像下雪那样认真\n我喜欢你，很久了",
+pl:"《认真的雪》|今年第一场雪，我第一个想告诉的人是你。\n《其实》|有很多话想跟你说，最后都变成了“晚安”。\n《丑八怪》|在你面前，我总是有点笨。\n《刚刚好》|认识你的时间，刚刚好。",
+q1:"我第一次注意到你，是因为？",q1a:"你笑起来很好看",q1b:"你说话很温柔",q1c:"都对",q1k:"2",
+q2:"我们聊得最晚的一次，是几点？",q2a:"十二点",q2b:"两点多",q2c:"记不清了，光顾着开心",q2k:"2",
+dm:"前方高甜预警\n冲啊\n我先替TA答应了\n这谁顶得住\n请锁死\n磕到了\n勇敢一次\n歌迷的浪漫",fin:"那就说好了。\n这个冬天，\n我想认真地喜欢你。"}),
+couple:Object.assign({n:"热恋情侣"},XB,{
+msg:"今天没什么特别的，就是想再跟你说一次喜欢。",
+lyrics:"和你在一起之后\n他的每一首歌，都变成了我们的歌\n你会记得我不吃香菜\n我会记得你怕冷\n我们吵过架，也总是很快和好\n谢谢你一直在\n往后的日子，也请多指教",
+pl:"《认真的雪》|我们一起看过的第一场雪。\n《演员》|吵架那晚我在楼下听了一夜，还好我们很快就和好了。\n《绅士》|以后你冷的时候，我的外套都给你。\n《刚刚好》|和你在一起，什么都刚刚好。",
+secret:"其实，我早就想好了要和你过很多很多个冬天。",b:"其实我每天都比昨天更喜欢你一点，只是没好意思天天说。",
+q1:"我们第一次约会吃的是？",q1a:"火锅",q1b:"烧烤",q1c:"记不清了，光顾着看你",q1k:"2",
+q2:"我最喜欢你哪一点？",q2a:"可爱",q2b:"温柔",q2c:"全部",q2k:"2",
+rp:"今年说过的“晚安”|365 次\n一起吃过的饭|200+ 顿\n吵架后和好的速度|10 分钟\n你在我心里的排名|第 1 名",
+dm:"又在秀恩爱\n请锁死\n长长久久\n羡慕了\n甜度超标\n好好在一起\n歌迷的浪漫",fin:"往后的每一首歌，\n都想和你一起听。"}),
+ldr:Object.assign({n:"异地恋"},XB,{
+msg:"我们隔着很远，但今晚听的是同一首歌。",
+lyrics:"我们之间隔着几百公里\n但今晚，我们听的是同一首歌\n每天的晚安，是我最期待的消息\n视频卡住的时候，我也舍不得挂\n再等等\n下次见面，我想抱你久一点\n快了",
+pl:"《认真的雪》|你那边下雪了，我这边还没有，但我们听的是同一首。\n《像风一样》|每次分开，你都走得像风一样快。\n《方圆几里》|我们之间可不止方圆几里，但我一点也不怕。\n《其实》|其实每次挂视频，我都舍不得。",
+secret:"距离很远，但我从来没想过放弃。",
+q1:"我们最长一次视频打了多久？",q1a:"一个小时",q1b:"三个小时",q1c:"睡着了都没挂",q1k:"2",
+q2:"下次见面，你最想先做什么？",q2a:"吃顿好的",q2b:"出去走走",q2c:"先抱一下",q2k:"2",
+rp:"今年打过的视频|300+ 次\n攒下的车票|12 张\n说过的晚安|365 次\n想见你的程度|100%",
+dm:"异地恋加油\n距离不是问题\n快见面了\n一定要在一起\n等你回来\n好心疼",calMode:"meet",inv:"walk",ask:"下次见面，要不要一起出去走走？",date:"下次见面那天",fin:"等我。\n下一次见面，\n就不走那么快了。"}),
+friend:Object.assign({n:"好朋友"},XB,{from:"你的好朋友",
+msg:"今年辛苦啦，想借他的一首歌，跟你说声谢谢。",
+lyrics:"认识你，是我今年最赚的事\n一起吐槽过的人，一起听过的歌\n难过的时候，第一个想到的是你\n开心的时候也是\n不管以后去哪里\n我们都要常联系\n谢谢你，我的好朋友",
+pl:"《演员》|那次你失恋，我陪你听了一晚上。\n《丑八怪》|我们互相嫌弃，也互相撑腰。\n《认真的雪》|你说以后下雪了，要一起出去踩雪。\n《绅士》|你说以后找对象，就要找个这样的。",
+secret:"不管你以后去多远，你永远是我的第一个紧急联系人。",a:"谢谢你在我最狼狈的时候，没走。",b:"其实我一直没好意思说：有你在，真好。",
+q1:"我们第一次见面是在？",q1a:"学校",q1b:"上班的地方",q1c:"记不清了，反正一见如故",q1k:"2",
+q2:"如果他开演唱会，你最想和谁一起去？",q2a:"对象",q2b:"一个人",q2c:"当然是你",q2k:"2",
+rp:"今年找你吐槽的次数|999+ 次\n一起吃过的饭|86 顿\n聊天聊到睡着|37 次\n你在我心里的排名|第 1 名",kw:"一直在",
+dm:"好友情\n友谊万岁\n这就是闺蜜\n一辈子的朋友\n好羡慕\n歌迷搭子",inv:"meal",ask:"周末要不要一起吃顿好的？",fin:"新的一年，\n我们也要一直好下去。"})};
+/* copy alternatives for the maker: broad lines first, fan-specific ones marked 小众 */
+const ALT={
+msg:[["今年冬天想送你一首歌，也想借它说几句话。","大众"],["听说下雪天最适合听《认真的雪》。今年冬天，我想陪你一起听。","大众"],["不太会说话，就让他的歌替我开个头吧。","大众"],["知道你也喜欢他的时候，我就想，总有一天要给你点一首他的歌。","小众"]],
+lyrics:[["不知道从什么时候开始\n听到他的歌，就会想起你\n开心的时候，想第一个告诉你\n难过的时候，也想听你说说话\n今年的雪还没下\n我想先把这句话说给你听\n我喜欢你，很认真","大众"],["认识你之后，我的歌单变了\n多了好多首他的歌\n因为每一首，都有一点像你\n我不太会说好听的话\n就借他的歌开个头\n剩下的，我想当面说\n我喜欢你","大众"],["第一次知道你也喜欢他的时候\n我偷偷把他的歌单从头听了一遍\n想知道你单曲循环的时候在想什么\n后来每一首歌，都开始像在说你\n今年的雪还没下\n我想先把这句话说给你听\n我喜欢你，很认真","小众"]],
+pl:[["《认真的雪》|今年第一场雪，我第一个想告诉的人是你。\n《演员》|那次我们闹别扭，我一个人听了一晚上，还好后来和好了。\n《绅士》|我想做那种，会把你放在第一位的人。\n《你还要我怎样》|你随口一句话，我就能开心一整天。","大众"],["《认真的雪》|那天下初雪，你戴着耳机说：这首歌好适合现在。\n《演员》|你说这是你失眠时会循环的歌，那晚我也循环到了三点。\n《绅士》|你说他的歌越听越心疼，我说那我以后多让你开心一点。\n《天外来物》|你第一次分我一只耳机，放的就是这首。","小众"]],
+secret:[["其实，从第一次见到你开始，我就想认识你了。","大众"],["其实，从第一次和你聊天开始，我就想多了解你一点。","大众"],["其实，你是我今年遇到最好的事。","大众"],["其实每次想你，我都会放一首他的歌。","大众"],["其实，我想陪你听很多很多首歌。","大众"],["其实，从第一次听你哼他的歌开始，我就想认识你了。","小众"]],
+a:[["谢谢你出现，让普通的日子都变成了有背景音乐的日子。","大众"],["和你待在一起的时候，时间过得特别快。","大众"],["谢谢你把他的歌分享给我，也谢谢你把自己分享给我。","小众"]],
+b:[["其实我一直想问，你会不会也有一点点喜欢我。","大众"],["其实我很怕说出来，连朋友都做不成。","大众"],["其实每次你说喜欢他的歌，我都在想，你会不会也有一点点喜欢我。","小众"]],
+fin:[["那就说好了。\n以后的每一首歌，\n都想和你一起听。","大众"],["这个冬天，\n我想认真地喜欢你。","大众"],["下一场雪，\n我们一起看。","大众"]],
+q1:[[{q1:"我第一次注意到你，是因为？",q1a:"你笑起来很好看",q1b:"你说话很温柔",q1c:"都对",q1k:"2"},"大众"],[{q1:"你觉得我最像他的哪首歌？",q1a:"《绅士》",q1b:"《认真的雪》",q1c:"都有一点",q1k:"2"},"大众"],[{q1:"我第一次注意到你，是因为？",q1a:"你在哼他的歌",q1b:"你笑起来很好看",q1c:"都对",q1k:"2"},"小众"]],
+q2:[[{q2:"如果他开演唱会，你想和谁一起去？",q2a:"闺蜜",q2b:"一个人",q2c:"你",q2k:"2"},"大众"],[{q2:"我们聊得最晚的一次，是几点？",q2a:"十二点",q2b:"两点多",q2c:"记不清了，光顾着开心",q2k:"2"},"大众"],[{q2:"我们第一次一起听歌，是在哪里？",q2a:"回家的路上",q2b:"耳机一人一只",q2c:"还没有，就等今天",q2k:"2"},"小众"]]};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+{const t=new Date();PRE.ldr.meet=iso(new Date(t.getFullYear(),t.getMonth(),t.getDate()+14));PRE.ldr.calStart=iso(t)}
+const DEF=Object.assign({theme:"fan"},BASE,PRE.fan);
+const INV={
+snow:{n:"一起看初雪",ask:"今年的初雪，要不要一起看？",title:"初雪约会",seat:"你旁边",price:"一杯热奶茶"},
+listen:{n:"一起听歌之夜",ask:"要不要找个晚上，一起把他的歌听一遍？",title:"一起听歌之夜",seat:"耳机左边那只",price:"免费，但要你陪"},
+walk:{n:"一起压马路",ask:"要不要一起出去走走？",title:"压马路专场",seat:"你左手边",price:"牵手入场"},
+meal:{n:"一起吃顿饭",ask:"周末要不要一起吃顿饭？",title:"饭搭子认证",seat:"你对面",price:"我请"},
+concert:{n:"一起去演唱会",ask:"要不要一起去听他的演唱会？",ask2:"要不要一起去看一场演唱会？",title:"{singer}演唱会",seat:"心里第一排",price:"一辈子有效"},
+none:{n:"不邀请，直接到结尾"}};
+const MODS=[["cal","每日一首"],["s12","找到你"],["s13","让 TA 选歌"],["s11","年度报告"],["s5","我们的歌单"],["s6","雾窗秘密"],["s7","默契测验"],["s8","唱片AB面"]];
+
+
+const $=id=>document.getElementById(id);
+function dec(s){try{return JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))))}catch(e){return null}}
+function enc(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+const raw=(location.hash.match(/d=([^&]+)/)||location.search.match(/d=([^&]+)/)||[])[1];
+const got=raw?dec(raw):null;
+let theme=(got&&got.theme)||(location.hash.match(/t=(\w+)/)||[])[1]||'fan';if(!PRE[theme])theme='fan';
+const ver=(location.hash.match(/v=(\w+)/)||[])[1]==='full'?'full':'lite';
+const D=Object.assign({},BASE,PRE[theme],{theme},got?{}:{off:ver==='full'?[]:LITE_OFF},got||{});
+const rraw=(location.hash.match(/r=([^&]+)/)||[])[1];const R=rraw?dec(rraw):null;
+const DM=String(D.dm||'').split('\n').map(x=>x.trim()).filter(Boolean);if(!DM.length)DM.push('好甜');
+if(!Array.isArray(D.off))D.off=[];
+const isSample=!got;
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const dpr=Math.min(devicePixelRatio||1,2);
+let song='《'+String(D.song).replace(/[《》]/g,'')+'》';
+function toast(t){$('toast').textContent=t;$('toast').classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').classList.remove('on'),1800)}
+
+/* snow */
+const sc=$('snow'),sx=sc.getContext('2d');let flakes=[];
+function sizeSnow(){sc.width=innerWidth*dpr;sc.height=innerHeight*dpr;flakes=Array.from({length:Math.min(140,innerWidth/4)},()=>({x:Math.random()*sc.width,y:Math.random()*sc.height,r:(Math.random()*2+.6)*dpr,v:Math.random()*.6+.3,w:Math.random()*6}))}
+const snowRO=new ResizeObserver(sizeSnow);snowRO.observe(document.body);
+function snow(){sx.clearRect(0,0,sc.width,sc.height);sx.fillStyle='rgba(255,255,255,.8)';for(const f of flakes){f.y+=f.v*dpr;f.w+=.01;f.x+=Math.sin(f.w)*.4;if(f.y>sc.height){f.y=-5;f.x=Math.random()*sc.width}sx.beginPath();sx.arc(f.x,f.y,f.r,0,7);sx.fill()}if(!still)requestAnimationFrame(snow)}
+sizeSnow();snow();
+
+/* content that decides which scenes exist */
+const L=String(D.lyrics).split('\n').map(s=>s.trim()).filter(Boolean);
+const PL=String(D.pl).split('\n').map(s=>s.split('|')).filter(p=>p[0]&&p[0].trim());
+const RP=String(D.rp).split('\n').map(s=>s.split('|')).filter(p=>p[0]&&p[0].trim());
+const Q=[[D.q1,[D.q1a,D.q1b,D.q1c],+D.q1k],[D.q2,[D.q2a,D.q2b,D.q2c],+D.q2k]].filter(q=>q[0]);
+const inv=INV[D.inv]||INV.snow;
+const OFF=new Set(D.off);
+if(D.inv==='none')OFF.add('s9');
+const SONGS=String(D.songs||'').split('\n').map(x=>x.replace(/[《》]/g,'').trim()).filter(Boolean);if(!SONGS.length)OFF.add('s13');
+if(!PL.length)OFF.add('s5');if(!RP.length)OFF.add('s11');if(!Q.length)OFF.add('s7');if(!String(D.secret).trim())OFF.add('s6');
+const SEQ=['s1','s12','s13','s2','s3','s4','s11','s5','s6','s7','s8','s9','s10'].filter(s=>!OFF.has(s));
+$('dots').innerHTML=SEQ.map(()=>'<i></i>').join('');
+const ENTER={};
+let cur='s1';
+function go(id){$(cur).classList.remove('on');$(id).classList.add('on');cur=id;const n=SEQ.indexOf(id);[...$('dots').children].forEach((d,i)=>d.classList.toggle('on',i===n));if(ENTER[id])requestAnimationFrame(()=>ENTER[id]())}
+function next(){go(SEQ[SEQ.indexOf(cur)+1]||'s10')}
+go('s1');
+
+/* audio: original piano, chimes and radio static, all generated live */
+let ac=null,master=null,playing=false,timer=null,nextT=0,step=0,noiseG=null;
+function ctx(){if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.7;const dl=ac.createDelay();dl.delayTime.value=.32;const fb=ac.createGain();fb.gain.value=.28;master.connect(ac.destination);master.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(ac.destination)}ac.resume();return ac}
+const N=n=>440*Math.pow(2,(n-69)/12);
+const prog=[[48,55,60,64,67],[43,50,55,59,62],[45,52,57,60,64],[40,47,52,55,59],[41,48,53,57,60],[36,43,48,52,55],[41,48,53,57,60],[43,50,55,59,62]];
+const mel=[76,null,74,72,null,74,null,71,72,null,null,76,79,null,77,76];
+function note(f,t,g,d){const o=ac.createOscillator(),o2=ac.createOscillator(),e=ac.createGain();o.type='triangle';o2.type='sine';o.frequency.value=f;o2.frequency.value=f*2;e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(g,t+.01);e.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(e);o2.connect(e);e.connect(master);o.start(t);o2.start(t);o.stop(t+d);o2.stop(t+d)}
+function sched(){const beat=60/70/2;while(nextT<ac.currentTime+.3){const bar=Math.floor(step/8)%prog.length,i=step%8,ch=prog[bar],pat=[0,2,3,4,3,2,1,2];note(N(ch[pat[i]]),nextT,i===0?.16:.08,2.4);if(i===0)note(N(ch[0]-12),nextT,.14,3);const m=mel[step%16];if(m&&bar%2===0)note(N(m),nextT,.07,2);nextT+=beat;step++}}
+function chime(){try{ctx();const t=ac.currentTime;[84,88,91].forEach((n,i)=>note(N(n),t+i*.09,.08,1.2))}catch(e){}}
+function startPiano(){try{ctx();if(playing)return;nextT=ac.currentTime+.05;playing=true;timer=setInterval(sched,80);$('mtoggle').classList.remove('hide');$('mtoggle').textContent='♪ 音乐开'}catch(e){}}
+function stopPiano(){playing=false;clearInterval(timer);$('mtoggle').textContent='♪ 音乐关'}
+$('mtoggle').onclick=()=>playing?stopPiano():startPiano();
+function staticOn(){try{ctx();if(noiseG)return;const b=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const s=ac.createBufferSource();s.buffer=b;s.loop=true;const flt=ac.createBiquadFilter();flt.type='bandpass';flt.frequency.value=1800;noiseG=ac.createGain();noiseG.gain.value=.05;s.connect(flt);flt.connect(noiseG);noiseG.connect(ac.destination);s.start()}catch(e){}}
+
+/* s1: tune the radio */
+let target=Math.round(parseFloat(D.fm)*10);if(!(target>=880&&target<=1080))target=999;
+$('tuneHint').textContent='拧到 FM '+(target/10).toFixed(1)+'，'+(isSample?'有人':D.from)+'在等你';
+let tuned=false;
+function onTune(){const v=+$('tune').value,dist=Math.abs(v-target);$('freq').textContent='FM '+(v/10).toFixed(1);$('needle').style.left=((v-880)/200*100)+'%';$('static').style.opacity=Math.min(.6,dist/40);if(noiseG)noiseG.gain.value=Math.min(.06,dist/600);
+if(dist<=2&&!tuned){tuned=true;$('tune').value=target;$('freq').textContent='FM '+(target/10).toFixed(1);$('freq').classList.add('lock');$('static').style.opacity=0;if(noiseG)noiseG.gain.value=0;$('tune').disabled=true;$('tuneHint').textContent='信号接通了';chime();tw()}}
+$('tune').addEventListener('pointerdown',staticOn);$('tune').addEventListener('touchstart',staticOn,{passive:true});
+$('tune').addEventListener('input',onTune);onTune();
+const line1='如果你也喜欢'+D.hook+'\n那这首歌，和一些话\n我想一起送给你';
+let k=0;function tw(){$('type').classList.add('on');$('type').textContent=line1.slice(0,k);if(k++<line1.length)setTimeout(tw,still?0:110);else{$('start').classList.remove('hide');if(isSample)$('sample1').classList.remove('hide')}}
+$('start').onclick=next;
+
+/* s12: "I'm coming to find you" torch search */
+const DECOY=["路人甲","路人乙","雪人","便利店","不是这里","再找找","好冷啊","一只猫","长椅","别人家的TA","公交站"];
+let seekDone=false,seekStart=0,dwell=0,tgt={x:0,y:0},torchR=80,tx,tctx;
+ENTER.s12=()=>{const st=$('street'),W=st.clientWidth,H=st.clientHeight;const cells=[];for(let r=0;r<4;r++)for(let c=0;c<3;c++)cells.push([(c+.5)/3*W+(Math.random()-.5)*W*.12,(r+.5)/4*H*.66+H*.04+(Math.random()-.5)*H*.06]);
+cells.sort(()=>Math.random()-.5);
+const lamps=[.18,.62].map(x=>'<div class="lamp" style="left:'+x*100+'%"></div>').join('');
+st.insertAdjacentHTML('afterbegin',lamps+cells.slice(1).map((p,i)=>'<span class="it" style="left:'+p[0]+'px;top:'+p[1]+'px"></span>').join('')+'<span class="it tgt" id="tgt" style="left:'+cells[0][0]+'px;top:'+cells[0][1]+'px"></span>');
+[...st.querySelectorAll('.it:not(.tgt)')].forEach((e,i)=>e.textContent=DECOY[i%DECOY.length]);
+$('tgt').textContent='♥ '+D.to;tgt={x:cells[0][0],y:cells[0][1]};
+const tc=$('torch');tc.width=W*dpr;tc.height=H*dpr;tctx=tc.getContext('2d');drawTorch(W/2,H*.85);seekStart=performance.now();
+let s='我要开始找你了……',i=0;(function t(){$('seekT').textContent=s.slice(0,i);if(i++<s.length)setTimeout(t,still?0:130)})();
+setTimeout(()=>{if(!seekDone){torchR=130;$('seekHint').textContent='手电筒变亮了，再仔细找找'}},15000)};
+function drawTorch(x,y){const c=tctx,W=c.canvas.width,H=c.canvas.height;c.globalCompositeOperation='source-over';c.clearRect(0,0,W,H);c.fillStyle='rgb(6,3,8)';c.fillRect(0,0,W,H);c.globalCompositeOperation='destination-out';const r=torchR*dpr,g=c.createRadialGradient(x*dpr,y*dpr,0,x*dpr,y*dpr,r);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(.6,'rgba(0,0,0,.9)');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.beginPath();c.arc(x*dpr,y*dpr,r,0,7);c.fill()}
+function seekMove(e,tap){if(seekDone||!tctx)return;e.preventDefault();const r=$('street').getBoundingClientRect(),p=e.touches?e.touches[0]:e,x=p.clientX-r.left,y=p.clientY-r.top;drawTorch(x,y);const d=Math.hypot(x-tgt.x,y-tgt.y);
+if(d<(tap?55:42)){dwell+=tap?99:1;if(dwell>18)found()}else dwell=0}
+function found(){seekDone=true;$('torch').style.opacity=0;chime();$('seekT').textContent='找到你了，'+D.to;$('seekHint').textContent='原来你一直在这儿';$('tgt').style.transform='translate(-50%,-50%) scale(1.3)';$('seekNext').classList.remove('hide')}
+$('street').addEventListener('pointerdown',e=>seekMove(e,true));$('street').addEventListener('pointermove',e=>seekMove(e,false));
+$('street').addEventListener('touchmove',e=>seekMove(e,false),{passive:false});
+$('seekNext').onclick=next;
+
+/* s2: listen together */
+function applySong(name){name=String(name).replace(/[《》]/g,'').trim()||'认真的雪';song='《'+name+'》';const qs=encodeURIComponent(name+(D.singer?' '+D.singer:''));
+$('qq').href='https://y.qq.com/n/ryqq/search?w='+qs;$('ne').href='https://music.163.com/#/search/m/?s='+qs;
+$('qq2').href=$('qq').href;$('qq2').textContent='去听原曲'+song;$('rtitle').textContent='有位听众，给'+D.to+'点了一首'+song;$('ptitle').textContent=song}
+applySong(D.song);
+/* s13: let them pick the song, every answer is the right one */
+const PICKR=['好眼光，这首我也很喜欢','原来是这首，记住了','就它了，今晚为你放','选得好，我就知道你会喜欢'];
+$('pickQ').textContent=D.pickQ||'今晚，你想听哪首？';
+$('picks').innerHTML=SONGS.map(()=>'<button></button>').join('');
+function chooseSong(n,btn){if(!n.trim())return;applySong(n);if(btn)btn.classList.add('sel');chime();toast(PICKR[Math.floor(Math.random()*PICKR.length)]);setTimeout(next,1100)}
+[...$('picks').children].forEach((b,i)=>{b.textContent='《'+SONGS[i]+'》';b.onclick=()=>chooseSong(SONGS[i],b)});
+$('ownOk').onclick=()=>{const v=$('ownSong').value;if(!v.trim()){toast('先写下歌名哦');return}chooseSong(v)};
+$('ownSong').onkeydown=e=>{if(e.key==='Enter')$('ownOk').click()};
+if(/^https:\/\//.test(D.room)){const app=/163|netease/.test(D.room)?'网易云':/qq\.com|tencent/.test(D.room)?'QQ 音乐':'音乐 App';$('roomBtn').href=D.room;$('roomBtn').textContent='加入 '+D.from+' 开的一起听房间（'+app+'）';$('roomBtn').style.display='flex';$('listenSub').textContent=D.from+' 已经在房间里等你了';$('piano').classList.remove('pri')}
+else $('piano').classList.add('pri');
+const sm=String(D.sync).match(/^(\d{1,2})[:：](\d{2})$/);let cdT=null;
+ENTER.s2=()=>{if(!sm)return;$('syncBox').style.display='block';$('syncTxt').textContent=D.from+' 说：'+sm[1]+':'+sm[2]+'，我们在同一秒按下播放'+song;
+const tick=()=>{const now=new Date(),t=new Date(now.getFullYear(),now.getMonth(),now.getDate(),+sm[1],+sm[2]);let s=Math.round((t-now)/1000);
+if(s>0){const h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=s%60;$('cd').textContent=(h?h+':':'')+String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0')}
+else if(s>-600){$('cd').textContent='就是现在！';if(s===0)chime()}else{$('cd').textContent='现在听也来得及';clearInterval(cdT)}};tick();cdT=setInterval(tick,1000)};
+$('already').onclick=next;$('piano').onclick=()=>{startPiano();next()};
+$('roomBtn').addEventListener('click',()=>toast('加入后回到这里，点“我已经在放了”'));
+
+/* s3: radio */
+$('rmsg').textContent=D.msg;$('rsig').textContent='—— '+D.from;
+$('toPlayer').onclick=next;
+
+/* s4: record player + danmaku */
+const LL=['',...L,''];$('lyr').innerHTML=LL.map(()=>'<li></li>').join('');
+[...$('lyr').children].forEach((li,i)=>li.textContent=LL[i]);
+$('dlabel').textContent=String(D.to||'你').slice(0,1);
+$('psub').textContent=(D.singer?D.singer+' · ':'')+'献给 '+D.to;
+let li=-1,auto=null,dmT=null,dmLane=0;
+function danmu(){const e=document.createElement('div');e.className='dmi';e.textContent=DM[Math.floor(Math.random()*DM.length)];e.style.top=(dmLane++%4)*25+'%';e.style.color=Math.random()<.3?'var(--gold)':'#fff';e.style.animationDuration=(6+Math.random()*3)+'s';$('dm').appendChild(e);setTimeout(()=>e.remove(),9500)}
+function showLine(){li++;if(li>=L.length){clearInterval(auto);clearInterval(dmT);$('disc').classList.remove('play');$('arm').classList.remove('on');setTimeout(next,1200);return}
+const items=$('lyr').children;[...items].forEach(x=>x.classList.remove('cur'));items[li+1].classList.add('cur');$('lyr').style.transform='translateY('+(-li*50)+'px)';$('prog').style.width=((li+1)/L.length*100)+'%'}
+ENTER.s4=()=>{$('arm').classList.add('on');setTimeout(()=>{$('disc').classList.add('play');li=-1;showLine();auto=setInterval(showLine,3600);if(!still)dmT=setInterval(danmu,1500)},1100)};
+$('playerTap').onclick=()=>{if(cur!=='s4'||li<0||li>=L.length)return;clearInterval(auto);showLine();if(li<L.length)auto=setInterval(showLine,3600)};
+
+/* s11: year report */
+$('repYear').textContent=new Date().getFullYear()+' 年度 · 仅限 '+D.to+' 查看';
+$('rep').innerHTML=RP.map(()=>'<div class="rr"><span></span><b></b></div>').join('');
+[...$('rep').children].forEach((el,i)=>el.querySelector('span').textContent=RP[i][0].trim());
+$('kwv').textContent=D.kw;
+function countUp(el,val){const m=val.match(/^(\d+)(.*)$/);if(!m||still){el.textContent=val;return}const n=+m[1],t0=performance.now();(function f(now){const p=Math.min(1,(now-t0)/1200);el.textContent=Math.round(n*p*p*(3-2*p))+m[2];if(p<1)requestAnimationFrame(f)})(t0)}
+ENTER.s11=()=>{[...$('rep').children].forEach((el,i)=>setTimeout(()=>{el.classList.add('on');countUp(el.querySelector('b'),(RP[i][1]||'').trim());chime()},400+i*1000));
+setTimeout(()=>{if(String(D.kw).trim())$('kw').classList.remove('hide');$('repNext').classList.remove('hide')},400+RP.length*1000+600)};
+$('repNext').onclick=next;
+
+/* s5: playlist */
+$('pl').innerHTML=PL.map((_,i)=>'<div class="tr" role="button" tabindex="0"><div class="h"><span class="n">'+(i+1)+'</span><span class="t"></span><span class="hrt">♥</span></div><div class="m"></div></div>').join('');
+[...$('pl').children].forEach((el,i)=>{el.querySelector('.t').textContent=PL[i][0].trim();el.querySelector('.m').textContent=(PL[i][1]||'').trim();
+const open=()=>{if(!el.classList.contains('open'))chime();el.classList.add('open');if($('pl').querySelectorAll('.open').length===PL.length)$('toWin').classList.remove('hide')};el.onclick=open;el.onkeydown=e=>{if(e.key==='Enter')open()}});
+$('toWin').onclick=next;
+
+/* s6: frosted window */
+$('secret').textContent=D.secret;
+const fog=$('fog'),fx=fog.getContext('2d');let fogDone=false,rubs=0,down=false;
+ENTER.s6=()=>{const r=fog.getBoundingClientRect();fog.width=r.width*dpr;fog.height=r.height*dpr;const g=fx.createLinearGradient(0,0,0,fog.height);g.addColorStop(0,'rgba(225,228,240,.97)');g.addColorStop(1,'rgba(200,205,225,.97)');fx.globalCompositeOperation='source-over';fx.fillStyle=g;fx.fillRect(0,0,fog.width,fog.height);for(let i=0;i<260;i++){fx.fillStyle='rgba(255,255,255,'+Math.random()*.5+')';fx.beginPath();fx.arc(Math.random()*fog.width,Math.random()*fog.height,Math.random()*3*dpr,0,7);fx.fill()}
+fx.fillStyle='rgba(120,110,140,.6)';fx.font=(20*dpr)+'px "ZCOOL XiaoWei",serif';fx.textAlign='center';fx.fillText('擦一擦',fog.width/2,fog.height/2);fx.globalCompositeOperation='destination-out'};
+function rub(e){if(fogDone)return;e.preventDefault();const r=fog.getBoundingClientRect();const pts=e.touches?[...e.touches]:[e];for(const p of pts){const x=(p.clientX-r.left)*dpr,y=(p.clientY-r.top)*dpr;const g=fx.createRadialGradient(x,y,0,x,y,30*dpr);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(1,'rgba(0,0,0,0)');fx.fillStyle=g;fx.beginPath();fx.arc(x,y,30*dpr,0,7);fx.fill()}
+if(++rubs%12===0)checkFog()}
+function checkFog(){const d=fx.getImageData(0,0,fog.width,fog.height).data;let clear=0,tot=0;for(let i=3;i<d.length;i+=160){tot++;if(d[i]<80)clear++}if(clear/tot>.42){fogDone=true;fog.style.opacity=0;chime();$('toQuiz').classList.remove('hide')}}
+fog.addEventListener('pointerdown',e=>{down=true;rub(e)});fog.addEventListener('pointermove',e=>{if(down)rub(e)});addEventListener('pointerup',()=>down=false);
+fog.addEventListener('touchmove',rub,{passive:false});
+$('toQuiz').onclick=next;
+
+/* s7: quiz */
+const tease=['再想想～这个都不知道吗','不对哦，罚你再听一遍','差一点点！','你再好好想想我们的事'];
+let qi=0;
+ENTER.s7=renderQ;
+function renderQ(){if(qi>=Q.length){next();return}const [q,o,a]=Q[qi];$('qnum').textContent='默契小测验 '+(qi+1)+' / '+Q.length;
+$('quiz').innerHTML='<h2></h2>'+o.map((_,i)=>'<button data-i="'+i+'"></button>').join('');
+$('quiz').querySelector('h2').textContent=q;
+$('quiz').querySelectorAll('button').forEach(b=>{b.textContent=o[b.dataset.i];b.onclick=()=>{if(+b.dataset.i===a){b.classList.add('ok');chime();toast('答对了！你果然懂');qi++;setTimeout(renderQ,1100)}else{b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');toast(tease[Math.floor(Math.random()*tease.length)])}}})}
+
+/* s8: flip */
+$('sideA').textContent=D.a;$('sideB').textContent=D.b;
+$('toAsk').textContent=OFF.has('s9')?'继续 →':'还有最后一个问题';
+function flip(){$('flip').classList.toggle('b');$('flipHint').textContent=$('flip').classList.contains('b')?'再点一下，回到 A 面':'点唱片，翻到 B 面';$('toAsk').classList.remove('hide')}
+$('flip').onclick=flip;$('flip').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();flip()}};
+$('toAsk').onclick=next;
+
+/* s9: optional invitation + ticket */
+if(inv.title){$('askq').textContent=String(D.ask).trim()||(D.singer||!inv.ask2?inv.ask:inv.ask2);$('tkTitle').textContent=inv.title.replace('{singer}',D.singer?D.singer+' ':'一起去看');$('tkWho').textContent=D.to+' & '+D.from;$('tkDate').textContent=D.date;$('tkSeat').textContent=inv.seat;$('tkPrice').textContent=inv.price}
+const nb=$('no');let dodge=0,softEnd=false;
+function run(e){e&&e.preventDefault();dodge++;const box=nb.parentElement.getBoundingClientRect();nb.style.left=Math.random()*(box.width-120)+'px';nb.style.top=Math.random()*(box.height-50)+'px';if(dodge===3)nb.textContent='真的不要？';if(dodge===4)nb.textContent='再想想嘛';if(dodge>=5){nb.textContent='好呀';nb.classList.add('pri');nb.onclick=yes}}
+if(D.soft==='1'){nb.textContent='让我想想';nb.onclick=()=>{softEnd=true;chime();next()}}
+else{nb.addEventListener('pointerenter',run);nb.addEventListener('click',e=>{if(dodge<5)run(e)})}
+function yes(){chime();$('ask').style.display='none';$('ticket').style.display='flex'}
+$('yes').onclick=yes;
+function tear(){const s=$('stub');if(s.classList.contains('torn'))return;s.classList.add('torn');chime();$('stubTxt').textContent='票根我先替你收着，到时候拿它来找我';$('toSea').classList.remove('hide')}
+$('stub').onclick=tear;$('stub').onkeydown=e=>{if(e.key==='Enter')tear()};
+$('toSea').onclick=next;
+
+/* s10: sea of lights forming a heart */
+const sea=$('sea'),cx=sea.getContext('2d');let P=[],t0=0,wave=0,fw=[];
+ENTER.s10=()=>{sea.width=innerWidth*dpr;sea.height=innerHeight*dpr;const W=sea.width,H=sea.height,n=innerWidth<500?150:220,s=Math.min(W,H)/38;
+P=Array.from({length:n},(_,i)=>{const a=i/n*Math.PI*2,hx=16*Math.pow(Math.sin(a),3),hy=-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a));
+return{x:Math.random()*W,y:H*.55+Math.random()*H*.45,hx:W/2+hx*s+(Math.random()-.5)*s*.8,hy:H*.52+hy*s+(Math.random()-.5)*s*.8,c:Math.random()<.75?'255,111,145':'255,214,160',ph:Math.random()*6}});
+if(softEnd)P.forEach(p=>{p.hx=p.x;p.hy=p.y});
+sea.classList.add('on');$('finalTxt').textContent=softEnd?D.softFin:D.fin;reveal();t0=performance.now();if(!still)requestAnimationFrame(drawSea);else{P.forEach(p=>{p.x=p.hx;p.y=p.hy});drawSea()}};
+function drawSea(now){now=now||performance.now();const t=(now-t0)/1000,W=sea.width,H=sea.height;cx.clearRect(0,0,W,H);const k=Math.min(1,Math.max(0,(t-1.8)/3)),e=k*k*(3-2*k);wave*=.96;
+for(const p of P){const sw=Math.sin(t*2+p.ph)*(6+wave*14)*dpr;const x=p.x+(p.hx-p.x)*e+sw,y=p.y+(p.hy-p.y)*e+Math.cos(t*2+p.ph)*wave*6*dpr;
+cx.fillStyle='rgba('+p.c+',.16)';cx.beginPath();cx.arc(x,y,9*dpr,0,7);cx.fill();cx.fillStyle='rgba('+p.c+',.95)';cx.beginPath();cx.arc(x,y,2.6*dpr,0,7);cx.fill()}
+fw=fw.filter(q=>q.l>0);for(const q of fw){q.x+=q.vx;q.y+=q.vy;q.vy+=.05*dpr;q.l-=.014;cx.fillStyle='hsla('+q.h+',100%,72%,'+q.l+')';cx.fillRect(q.x,q.y,3*dpr,3*dpr)}
+if(t>5&&Math.random()<.02)boom();if(!still)requestAnimationFrame(drawSea)}
+function boom(x,y){x=x??Math.random()*sea.width;y=y??sea.height*(.1+Math.random()*.3);const h=[340,20,45,320][Math.floor(Math.random()*4)];for(let i=0;i<60;i++){const a=Math.random()*7,s=(Math.random()*4+1)*dpr;fw.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:1,h})}}
+$('s10').addEventListener('click',e=>{if(e.target.closest('button,a'))return;wave=1;boom(e.clientX*dpr,e.clientY*dpr)});
+$('replay').onclick=()=>location.reload();
+/* ending order: the heart forms, the words arrive, then the actions, one at a time */
+if(isSample){$('replyBtn').remove();$('make').remove();$('foot').querySelector('.mkSep').remove();$('makeBig').style.display='';$('makeBig').onclick=()=>$('make2').click()}
+function reveal(){const steps=[...$('s10').querySelectorAll('.fi')];const at=still?steps.map(()=>0):[4200,6400,8600,10200,11600,13000];steps.forEach((el,i)=>setTimeout(()=>el.classList.add('in'),at[i]??at[at.length-1]))}
+
+/* storage helpers: per-viewer only, page works without it */
+const SK='adv_'+(raw?raw.slice(-48):'sample');
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+const enterEnd=ENTER.s10;ENTER.s10=()=>{store('seen_'+SK,'1');enterEnd()};
+
+/* countdown calendar: to Christmas or to the next meeting */
+const CAL=String(D.cal||'').split('\n').map(x=>x.trim()).filter(Boolean);
+const calOn=!OFF.has('cal')&&CAL.length>0;
+let opened=new Set();try{opened=new Set(JSON.parse(store(SK)||'[]'))}catch(e){}
+const now=new Date(),mo=now.getMonth(),today0=new Date(now.getFullYear(),mo,now.getDate());
+function ymd(x){const m=String(x||'').match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);return m?new Date(+m[1],m[2]-1,+m[3]):null}
+const dayDiff=(a,b)=>Math.round((a-b)/864e5);
+let DAYS=[],mode=D.calMode==='meet'&&ymd(D.meet)?'meet':D.calMode==='xmas'?'xmas':'week',isMeet=mode==='meet',calName='每日一首',endLabel;
+if(mode==='meet'){const end=ymd(D.meet);let st=ymd(D.calStart)||today0;if(st>end)st=end;const n=Math.min(60,dayDiff(end,st)+1);for(let i=0;i<n;i++)DAYS.push(new Date(end.getFullYear(),end.getMonth(),end.getDate()-(n-1-i)));endLabel='见面日'}
+else if(mode==='xmas'){const y=mo===0?now.getFullYear()-1:now.getFullYear();for(let d=1;d<=25;d++)DAYS.push(new Date(y,11,d));endLabel='圣诞节'}
+else{const st=ymd(D.calStart)||today0;for(let i=0;i<7;i++)DAYS.push(new Date(st.getFullYear(),st.getMonth(),st.getDate()+i));endLabel='最后一首'}
+const LAST=DAYS.length-1,END=DAYS[LAST];
+function itemFor(i){const raw=CAL[i%CAL.length]||'';const [a,b]=raw.includes('|')?raw.split('|'):['',raw];let t=(b||'').trim();if(isMeet&&i===LAST)t='今天就见面了，这首留着我们一起听';return{song:String(a).replace(/[《》]/g,'').trim(),t}}
+const md=d=>(d.getMonth()+1)+'.'+d.getDate();
+$('calTitle').textContent=calName;$('calBtn').textContent=calName;
+let giftNow='';
+function renderAdv(){const left=dayDiff(END,today0),first=dayDiff(DAYS[0],today0),got2=DAYS.filter(d=>d<=today0).length;
+$('calSub').textContent=first>0?'从 '+(DAYS[0].getMonth()+1)+' 月 '+DAYS[0].getDate()+' 日开始，每天解锁一首':left<0?'全部解锁了，'+DAYS.length+' 首都在这里':mode==='week'?'每天解锁一首他的歌，已经解锁 '+got2+' 首，还剩 '+(DAYS.length-got2)+' 首':'每天解锁一首，距离'+endLabel+'还有 '+left+' 天';
+$('adv').classList.toggle('week',mode==='week');
+$('adv').innerHTML=DAYS.map((d,i)=>{let c='door';const lock=d>today0;if(lock)c+=' lock';else if(opened.has(i))c+=' opened';if(dayDiff(d,today0)===0&&!opened.has(i))c+=' today';if(i===LAST&&DAYS.length%5===1)c+=' xmas';const lab=mode==='week'?'第 '+(i+1)+' 天':md(d);return '<button class="'+c+'" data-i="'+i+'" aria-label="'+(d.getMonth()+1)+'月'+d.getDate()+'日">'+lab+(i===LAST&&mode!=='week'?' '+endLabel:'')+'</button>'}).join('');
+$('adv').querySelectorAll('.door').forEach(b=>b.onclick=()=>openDoor(+b.dataset.i))}
+function openDoor(i){const d=DAYS[i];if(d>today0){toast('还没到哦，'+dayDiff(d,today0)+' 天后再来');return}
+const it=itemFor(i);giftNow=(it.song?'《'+it.song+'》 ':'')+it.t;
+$('giftDay').textContent=(mode==='week'?'第 '+(i+1)+' 天 · ':'')+(d.getMonth()+1)+' 月 '+d.getDate()+' 日 · 今日份点歌';
+$('giftSong').textContent=it.song?'《'+it.song+'》':'';$('giftTxt').textContent=it.t;
+$('giftListen').style.display=it.song?'':'none';$('giftListen').href='https://y.qq.com/n/ryqq/search?w='+encodeURIComponent(it.song+(D.singer?' '+D.singer:''));
+$('gift').classList.remove('on');void $('gift').offsetWidth;$('gift').classList.add('on');chime();opened.add(i);store(SK,JSON.stringify([...opened]));renderAdv();$('calOv').scrollTo({top:0,behavior:'smooth'})}
+function openCal(){$('calOv').classList.add('on');$('gift').classList.remove('on');renderAdv()}
+if(calOn){$('calBtn').onclick=openCal;$('calQuick').onclick=openCal;if(store('seen_'+SK))$('calQuick').style.display=''}else $('calBtn').style.display='none';
+$('calClose').onclick=()=>$('calOv').classList.remove('on');
+$('giftOk').onclick=()=>$('gift').classList.remove('on');
+$('giftPoster').onclick=()=>makePoster(giftNow);
+
+/* share poster: drawn on a canvas, shown as an image to long-press and save */
+function loadQR(){return new Promise(r=>{if(window.qrcode)return r(true);const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';s.onload=()=>r(true);s.onerror=()=>r(false);document.head.appendChild(s);setTimeout(()=>r(!!window.qrcode),4000)})}
+function wrap(c,text,maxW){const out=[];for(const para of String(text).split('\n')){let line='';for(const ch of para){if(c.measureText(line+ch).width>maxW&&line){out.push(line);line=ch}else line+=ch}if(line)out.push(line)}return out}
+async function makePoster(line){$('posterOv').classList.add('on');$('posterTip').textContent='正在生成……';$('posterImg').removeAttribute('src');
+try{await document.fonts.ready}catch(e){}
+const hasQR=await loadQR();
+const SF='"ZCOOL XiaoWei","Noto Serif SC",serif';const mc=document.createElement('canvas').getContext('2d');mc.font='50px '+SF;const ls2=wrap(mc,line||D.fin,860).slice(0,5);const cardTop=Math.max(870+ls2.length*74+150,1080);
+const W=1080,H=cardTop+250,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
+let g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#3a1830');g.addColorStop(.6,'#1c1019');g.addColorStop(1,'#150d13');c.fillStyle=g;c.fillRect(0,0,W,H);
+for(let i=0;i<240;i++){c.fillStyle='rgba(255,255,255,'+(.25+Math.random()*.6)+')';c.beginPath();c.arc(Math.random()*W,Math.random()*H,Math.random()*3.5+1,0,7);c.fill()}
+const ox=540,oy=400;c.fillStyle='#111';c.beginPath();c.arc(ox,oy,250,0,7);c.fill();c.strokeStyle='rgba(255,255,255,.07)';c.lineWidth=2;for(let r=110;r<245;r+=9){c.beginPath();c.arc(ox,oy,r,0,7);c.stroke()}
+c.fillStyle='#ff6f91';c.beginPath();c.arc(ox,oy,95,0,7);c.fill();c.fillStyle='#150d13';c.beginPath();c.arc(ox,oy,10,0,7);c.fill();
+c.textAlign='center';c.textBaseline='middle';
+c.fillStyle='#2a0a17';c.font='64px '+SF;c.fillText(String(D.to||'你').slice(0,1),ox,oy+4);
+c.fillStyle='#f7eef2';c.font='66px '+SF;c.fillText('如果你也喜欢'+D.hook,ox,760);
+c.fillStyle='#ffd6a0';c.font='50px '+SF;let y=870;for(const l of ls2){c.fillText(l,ox,y);y+=74}
+c.fillStyle='#b99aab';c.font='34px "Noto Sans SC",sans-serif';c.fillText('献给 '+D.to+'　——　'+D.from,ox,y+30);c.fillText('♪ '+song,ox,y+84);
+c.fillStyle='rgba(255,255,255,.07)';c.beginPath();c.roundRect?c.roundRect(60,cardTop,960,190,28):c.rect(60,cardTop,960,190);c.fill();
+c.textAlign='left';c.fillStyle='#f7eef2';c.font='40px '+SF;c.fillText(hasQR?'扫码，也给 TA 做一个':'也给 TA 做一个',110,cardTop+68);
+c.fillStyle='#b99aab';c.font='28px "Noto Sans SC",sans-serif';c.fillText('如果你也喜欢 · 节日祝福',110,cardTop+128);
+if(hasQR){try{const q=qrcode(0,'M');q.addData(location.href.split('#')[0].split('?')[0]);q.make();const n=q.getModuleCount(),cell=Math.floor(150/n),sz=cell*n,qx=1000-sz-10,qy=cardTop+95-sz/2;c.fillStyle='#fff';c.fillRect(qx-10,qy-10,sz+20,sz+20);c.fillStyle='#150d13';for(let r=0;r<n;r++)for(let k2=0;k2<n;k2++)if(q.isDark(r,k2))c.fillRect(qx+k2*cell,qy+r*cell,cell,cell)}catch(e){}}
+$('posterImg').src=cv.toDataURL('image/jpeg',.9);$('posterTip').textContent='长按图片保存，发朋友圈或者发给 TA'}
+$('posterBtn').onclick=()=>makePoster();
+$('posterClose').onclick=()=>$('posterOv').classList.remove('on');
+
+/* maker: three quick steps up front, everything else folded into sections */
+const f=$('mform');
+const REL={fan:"什么关系都能用",crush:"还没说出口",couple:"已经在一起",ldr:"隔着一段距离",friend:"友情也要仪式感"};
+$('rel').innerHTML=Object.keys(PRE).map(k=>'<button type="button" data-t="'+k+'"><b>'+PRE[k].n+'</b><small>'+(REL[k]||'')+'</small></button>').join('');
+function pvUpdate(){const to=f.elements.to.value.trim(),fr=f.elements.from.value.trim();$('pvL').textContent=(to||'你').slice(0,1);$('pvS').textContent='今晚的点歌台 · 如果你也喜欢'+(f.elements.hook.value||'薛之谦');$('pvT').textContent='有位听众，给'+(to||'TA')+'点了一首歌';$('pvF').textContent='—— '+(fr||'你的名字')}
+function meetVis(){const m=f.elements.calMode.value==='meet';$('meetBox').style.display=m?'':'none';$('vNum').textContent=m?'4':'3'}
+function setRel(k,fillText){f.elements.theme.value=k;$('rel').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===k));
+if(fillText){const p=Object.assign({},BASE,PRE[k]);for(const kk in p)if(f.elements[kk]&&!['theme','to','from','room','sync','fm','meet','off','soft'].includes(kk))f.elements[kk].value=p[kk];f.elements.soft.checked=p.soft==='1';if(p.calMode!=='meet')f.elements.calMode.value='week';else if(!f.elements.meet.value)f.elements.meet.value=PRE.ldr.meet}
+meetVis();pvUpdate()}
+$('rel').querySelectorAll('button').forEach(b=>b.onclick=()=>{setRel(b.dataset.t,true);chime()});
+['to','from','hook'].forEach(n=>f.elements[n].addEventListener('input',pvUpdate));
+f.elements.calMode.onchange=meetVis;
+for(const key in ALT){const opts=ALT[key],el=f.elements[key],host=/^q\d$/.test(key)?el.closest('.qz'):el.closest('label');let idx=-1;
+const row=document.createElement('div');row.className='altrow';row.innerHTML='<button type="button" class="alt">换一句</button><span class="small"></span>';host.appendChild(row);
+row.querySelector('button').onclick=()=>{idx=(idx+1)%opts.length;const [v,tag]=opts[idx];if(typeof v==='string')el.value=v;else for(const kk in v)f.elements[kk].value=v[kk];row.querySelector('span').textContent='第 '+(idx+1)+' / '+opts.length+' 句 · '+tag+(tag==='小众'?'（适合真的会一起听他歌的）':'')}}
+$('mods').innerHTML=MODS.map(m=>'<label><input type="checkbox" name="m_'+m[0]+'">'+m[1]+'</label>').join('');
+function segShow(){const off=MODS.filter(m=>!f.elements['m_'+m[0]].checked).map(m=>m[0]);const lite=LITE_OFF.every(x=>off.includes(x)),full=!off.length;$('seg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',(b.dataset.v==='lite'&&lite)||(b.dataset.v==='full'&&full)))}
+$('seg').querySelectorAll('button').forEach(b=>b.onclick=()=>{MODS.forEach(m=>f.elements['m_'+m[0]].checked=b.dataset.v==='full'||!LITE_OFF.includes(m[0]));segShow()});
+$('mods').addEventListener('change',segShow);
+$('invSel').innerHTML=Object.keys(INV).map(k=>'<option value="'+k+'">'+INV[k].n+'</option>').join('');
+$('moreBtn').onclick=()=>{const on=$('adv2').classList.toggle('on');$('moreBtn').textContent=on?'收起全部设置 ▴':'想写得更用心？展开全部设置 ▾'};
+function openMaker(pre){const src=Object.assign({},D,pre||{});for(const kk in src)if(f.elements[kk]&&!['off','soft'].includes(kk))f.elements[kk].value=src[kk];
+if(isSample&&!pre){f.elements.to.value='';f.elements.from.value=''}
+f.elements.soft.checked=src.soft==='1';MODS.forEach(m=>f.elements['m_'+m[0]].checked=!(src.off||[]).includes(m[0]));
+if(pre&&pre.theme)setRel(pre.theme,true);else setRel(src.theme||'fan',false);segShow();$('quick').style.display='grid';$('done').classList.remove('on');$('maker').classList.add('on');$('maker').scrollTo(0,0)}
+$('make2').onclick=()=>openMaker();if($('make'))$('make').onclick=()=>openMaker();
+$('mclose').onclick=()=>$('maker').classList.remove('on');
+let link='';
+function buildLink(){const o={};for(const kk in DEF)if(f.elements[kk])o[kk]=f.elements[kk].value.trim();
+o.soft=f.elements.soft.checked?'1':'';o.off=MODS.filter(m=>!f.elements['m_'+m[0]].checked).map(m=>m[0]);
+if(!o.to)o.to='你';if(!o.from)o.from='一个喜欢你的人';
+if(o.room&&!/^https:\/\//.test(o.room)){toast('一起听的链接要以 https:// 开头');return null}
+if(o.calMode==='meet'&&!o.meet){toast('选一下下次见面的日期');f.elements.meet.focus();return null}o.calStart=iso(new Date());
+return location.href.split('#')[0].split('?')[0]+'#d='+enc(o)}
+f.onsubmit=e=>{e.preventDefault();const l=buildLink();if(!l)return;link=l;$('out').textContent=link;$('doneSub').textContent='发给 '+(f.elements.to.value.trim()||'TA')+'，TA 点开就能看到';$('quick').style.display='none';$('done').classList.add('on');$('maker').scrollTo(0,0);chime()};
+$('pvBtn').onclick=()=>{const l=buildLink();if(l){location.href=l;location.reload()}};
+$('back').onclick=()=>{$('done').classList.remove('on');$('quick').style.display='grid'};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(link);toast('已复制，发给 TA 吧')}catch(e){toast('复制失败，请长按上面的链接手动复制')}};
+$('preview').onclick=()=>{location.href=link;location.reload()};
+
+/* reply: the receiver writes one line back, packed into a link for the sender */
+const QR2=['我也是','让我想想','谢谢你的歌，我很喜欢','下雪了，第一个告诉你','见面再说'];
+$('rqChips').innerHTML=QR2.map(()=>'<button type="button"></button>').join('');
+[...$('rqChips').children].forEach((b,i)=>{b.textContent=QR2[i];b.onclick=()=>{$('rqTxt').value=QR2[i];$('rqTxt').focus()}});
+let rlink='';
+if($('replyBtn'))$('replyBtn').onclick=()=>{$('rqTitle').textContent='回 '+D.from+' 一句';$('rqDone').style.display='none';$('rqForm').style.display='grid';$('replyOv').classList.add('on')};
+$('rqClose').onclick=()=>$('replyOv').classList.remove('on');
+$('rqGo').onclick=()=>{const m=$('rqTxt').value.trim();if(!m){toast('写一句再发吧');return}
+rlink=location.href.split('#')[0].split('?')[0]+'#r='+enc({f:D.to,t:D.from,m,s:song.replace(/[《》]/g,''),h:D.hook,th:D.theme});
+$('rqOut').textContent=rlink;$('rqTo').textContent='把这个链接发回给 '+D.from+'，TA 点开就能看到你的回信';$('rqForm').style.display='none';$('rqDone').style.display='grid';chime()};
+$('rqCopy').onclick=async()=>{try{await navigator.clipboard.writeText(rlink);toast('已复制，发回给 TA 吧')}catch(e){toast('复制失败，请长按链接手动复制')}};
+if(R){$('ltFrom').textContent='来自 '+(R.f||'TA')+' 的回信';$('ltTo').textContent=(R.t||'你')+'：';$('ltMsg').textContent=R.m||'';if(String(R.m||'').length>30)$('ltMsg').style.fontSize='18px';$('ltSig').textContent='—— '+(R.f||'TA');$('ltSong').textContent=R.s?'关于那首《'+R.s+'》':'';
+$('letter').classList.add('on');
+const openEnv=()=>{if($('env').classList.contains('open'))return;$('env').classList.add('open');$('ltHint').textContent='';chime();startPiano();setTimeout(()=>$('ltBtns').classList.add('on'),1400)};
+$('env').onclick=openEnv;$('env').onkeydown=e=>{if(e.key==='Enter')openEnv()};
+$('ltAgain').onclick=()=>{$('letter').classList.remove('on');openMaker({to:R.f||'',from:R.t==='一个喜欢你的人'?'':R.t,theme:PRE[R.th]?R.th:'fan',off:LITE_OFF})};
+$('ltNew').onclick=()=>{$('letter').classList.remove('on');openMaker()}}
+}
+</script>
+</body>
+</html>
