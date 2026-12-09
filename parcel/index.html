@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>一场认真的雪</title>
+<meta name="claude:search" content="一个手机竖屏的互动包裹网页：先收到一条快递通知，物流记录由薛之谦的歌名串成，派送员打着手电筒在雪夜小区里找到你，你用手指签收、划开胶带拆箱。箱子里有年度听歌小票、扭蛋兑换券、磁带、明信片、夹层小纸条，和一瓶标着“一场认真的雪”的雪；拧开瓶盖，雪铺满屏幕，灯海往天上飘。牛皮纸、邮票、胶带的手帐拼贴风，配原创八音盒音乐，带关系预设的制作面板、回寄一句话和拼贴海报，适合歌迷在圣诞和新年寄给朋友、搭子或喜欢的人。">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-regular.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-bold.css">
+<style>
+/* VOICE occasion: tender and playful, one fan sending winter to someone they care about
+   IDEA a courier parcel: notification, tracking slip, signing terminal, kraft box, and inside a jar labelled 一场认真的雪
+   PICTURE one made object per screen (box, route map, terminal, jar); a night estate for the search; snow and a sea of lights for the climax
+   COLOUR snow-white paper, courier red, kraft brown, ink; night navy with lamp gold; pine only on stamps, capsules and the tree
+   TYPE LXGW WenKai for everything handwritten, system sans for buttons, monospace on the receipt
+   LAYOUT phone first, one stage up to 480px wide, one object per screen, buttons at thumb height */
+:root{color-scheme:light;--bg:#fbf8f2;--paper:#fffdf8;--ink:#26222b;--ink2:#5e5664;--mute:#8a8076;--red:#d43c33;--kraft:#c89b66;--pine:#2f7a63;--gold:#f2b544;--night:#131c36;--lamp:#ffd790;--W:min(100vw,480px);--hand:"LXGW WenKai","Kaiti SC","STKaiti","KaiTi",serif;--ui:system-ui,-apple-system,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box;min-width:0;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--ui);overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:background-color 1.4s}
+body.dark{background:var(--night)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 24px;border-radius:999px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);font-weight:600;font-size:16px;box-shadow:0 3px 0 var(--ink);text-decoration:none;transition:transform .12s,box-shadow .12s}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.btn.pri{background:var(--red);color:#fff}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+
+<style>
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.scene{position:fixed;top:0;bottom:0;left:calc(50% - var(--W)/2);width:var(--W);z-index:2;display:flex;flex-direction:column;align-items:center;padding:max(58px,env(safe-area-inset-top)) 20px max(22px,env(safe-area-inset-bottom));opacity:0;visibility:hidden;transition:opacity .7s,visibility 0s .7s;overflow:hidden}
+.scene.on{opacity:1;visibility:visible;transition:opacity .7s,visibility 0s}
+.h2{font:700 clamp(28px,8vw,34px)/1.15 var(--hand);letter-spacing:-.01em;text-wrap:balance;text-align:center}
+.sub{font-size:14px;color:var(--mute);text-align:center}
+.dark .sub{color:#aeb7d2}
+#hud{position:fixed;top:max(14px,env(safe-area-inset-top));left:calc(50% - var(--W)/2 + 16px);width:calc(var(--W) - 32px);z-index:60;display:flex;justify-content:space-between;align-items:center;pointer-events:none;transition:opacity .4s}
+body.shopen #hud,body.ovl #hud{opacity:0}
+#dots{display:flex;gap:5px}
+#dots i{width:6px;height:6px;border-radius:3px;background:rgba(38,34,43,.18);transition:width .4s,background .4s}
+#dots i.on{width:18px;background:var(--red)}
+.dark #dots i{background:rgba(255,255,255,.22)}
+.dark #dots i.on{background:var(--lamp)}
+#mus{pointer-events:auto;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:1.5px solid currentColor;color:var(--ink);background:rgba(255,253,248,.6)}
+.dark #mus{color:#e9ecf6;background:rgba(19,28,54,.5)}
+#mus svg{width:18px;height:18px}
+#mus.spin svg{animation:spin 3s linear infinite}
+#mus.off{opacity:.45}
+@keyframes spin{to{transform:rotate(360deg)}}
+#toast{position:fixed;left:50%;bottom:max(34px,env(safe-area-inset-bottom));transform:translate(-50%,12px);z-index:90;background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-size:15px;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;max-width:88vw;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+body.shake .scene.on{animation:shake .38s}
+@keyframes shake{20%{transform:translate(-7px,4px)}40%{transform:translate(6px,-3px)}60%{transform:translate(-4px,2px)}80%{transform:translate(2px,-1px)}}
+</style>
+<div id="hud"><div id="dots"></div><button id="mus" hidden aria-label="背景音乐开关"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="5.5" stroke-dasharray="2 2.4"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg></button></div>
+<div id="toast" role="status"></div>
+
+<style>
+#sNotif{justify-content:space-between;gap:8px}
+.lock{margin-top:3vh;text-align:center}
+.lock small{font-size:15px;color:var(--ink2)}
+.lock b{display:block;font:200 clamp(66px,21vw,90px)/1 var(--ui);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.noti{width:100%;text-align:left;border-radius:20px;padding:12px 14px 14px;background:#fff;border:1.5px solid var(--ink);box-shadow:0 4px 0 -1px var(--ink);transform:translateY(-150%);opacity:0}
+.noti.in{animation:drop .9s cubic-bezier(.2,1.35,.4,1) forwards}
+@keyframes drop{to{transform:none;opacity:1}}
+.noti-hd{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}
+.noti-hd b{color:var(--ink);font-weight:600;flex:1}
+.noti-ic{flex:none;width:22px;height:22px;border-radius:6px;background:var(--red);display:grid;place-items:center}
+.noti-t{font-weight:700;margin-top:6px}
+.noti-b{font-size:15px;color:var(--ink2);line-height:1.5;white-space:pre-line}
+.parcel{width:min(60vw,250px);max-height:30vh;aspect-ratio:200/196}
+.parcel svg{width:100%;height:100%;overflow:visible}
+.parcel .bob{animation:bob 2.6s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}40%{transform:translateY(-12px)}60%{transform:translateY(-12px)}85%{transform:translateY(0)}}
+.parcel .psh{animation:psh 2.6s ease-in-out infinite;transform-origin:100px 176px}
+@keyframes psh{40%,60%{transform:scale(.8);opacity:.6}}
+.s0-cta{width:100%;display:grid;gap:10px;justify-items:center}
+.s0-cta .btn{width:100%;max-width:320px;min-height:54px;font-size:17px}
+.sample{width:100%;display:grid;gap:8px;justify-items:center;padding-top:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.chips button{min-height:36px;padding:4px 12px;border-radius:999px;border:1.5px solid var(--ink);font-size:13px;background:var(--paper)}
+.chips button.on{background:var(--ink);color:#fff}
+.sample .btn{min-height:40px;font-size:14px;padding:6px 18px;max-width:none;width:auto}
+#sNotif{overflow-y:auto}
+@media (max-height:720px){.lock{margin-top:0}.lock b{font-size:58px}.parcel{max-height:22vh}.s0-cta .btn{min-height:50px}}
+</style>
+<section class="scene" id="sNotif">
+  <div class="lock"><small id="lkDate"></small><b>17:17</b></div>
+  <div class="noti" id="noti">
+    <div class="noti-hd"><span class="noti-ic"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M4 8h16v11H4zM3 5h18v3H3zM12 5v14"/></svg></span><b>小雪橇速递</b><span>现在</span></div>
+    <div class="noti-t">您有一个包裹正在派送</div>
+    <div class="noti-b" id="notiB"></div>
+  </div>
+  <div class="parcel" aria-hidden="true">
+    <svg viewBox="0 0 200 196">
+      <ellipse cx="100" cy="182" rx="88" ry="12" fill="#ebe5da"/>
+      <ellipse class="psh" cx="100" cy="176" rx="62" ry="7" fill="rgba(80,50,20,.2)"/>
+      <g class="bob">
+        <polygon points="20,64 100,104 100,172 20,132" fill="#c3925c"/>
+        <polygon points="100,104 180,64 180,132 100,172" fill="#a8783f"/>
+        <polygon points="100,24 180,64 100,104 20,64" fill="#dcb07a"/>
+        <polygon points="56.9,50.3 63.1,37.7 143.1,77.7 136.9,90.3" fill="#d43c33"/>
+        <polygon points="133,87.5 147,80.5 147,148.5 133,155.5" fill="#b8322a"/>
+        <g transform="matrix(1 .5 0 1 0 0)">
+          <rect x="32" y="74" width="48" height="34" rx="2" fill="#fffdf8" stroke="#26222b" stroke-width="1.5"/>
+          <rect x="32" y="74" width="48" height="7" fill="#d43c33"/>
+          <rect x="36" y="85" width="28" height="2.4" fill="#26222b" opacity=".7"/><rect x="36" y="90" width="36" height="2.4" fill="#26222b" opacity=".45"/><rect x="36" y="95" width="22" height="2.4" fill="#26222b" opacity=".45"/>
+          <path d="M62 99v6M64 99v6M67 99v6M68.5 99v6M71 99v6M74 99v6M75.5 99v6" stroke="#26222b" stroke-width="1"/>
+        </g>
+        <g transform="matrix(1 -.5 0 1 0 0)">
+          <circle cx="163" cy="195" r="11" fill="#d43c33"/>
+          <text x="163" y="198.5" font-size="8.5" text-anchor="middle" fill="#fff" font-weight="700">易碎</text>
+          <path d="M110 198v-16m-4 5 4-5 4 5M120 198v-16m-4 5 4-5 4 5" stroke="#26222b" stroke-width="1.6" fill="none"/>
+        </g>
+        <path d="M100 24 180 64 100 104 20 64Z M20 64V132L100 172L180 132V64M100 104V172" fill="none" stroke="#26222b" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M26 62Q44 50 62 43Q80 31 100 27Q122 32 140 43Q160 52 174 62" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none"/>
+      </g>
+    </svg>
+  </div>
+  <div class="s0-cta">
+    <button class="btn pri" id="go0">查看物流</button>
+    <div class="sub">戴上耳机，音乐会在点开后响起</div>
+    <div class="sample" id="sample" hidden>
+      <div class="sub">现在是示例内容，换个关系看看：</div>
+      <div class="chips" id="relChips"></div>
+      <button class="btn" id="makeTop">我也要寄一个</button>
+    </div>
+  </div>
+</section>
+
+<style>
+#sTrack{gap:12px}
+.trk-hd{width:100%;display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.trk-hd h2{font:700 30px/1.1 var(--hand)}
+.trk-hd small{display:block;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.pill{flex:none;font-size:13px;font-weight:700;padding:4px 12px;border-radius:999px;background:var(--red);color:#fff;white-space:nowrap}
+.pill.warn{background:var(--ink)}
+.map{position:relative;width:100%;flex:none;aspect-ratio:340/230;border-radius:16px;background:var(--paper);border:2px solid var(--ink);box-shadow:0 5px 0 -1px var(--ink);overflow:hidden}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.ml{font:700 11.5px var(--hand);fill:var(--ink);paint-order:stroke;stroke:#fffdf8;stroke-width:4px;stroke-linejoin:round}
+.stop circle{transition:fill .3s}
+.stop.hit circle{fill:#d43c33}
+.stop .pm{opacity:0;transform-box:fill-box;transform-origin:center;transform:scale(1.8)}
+.stop.hit .pm{animation:pm .4s cubic-bezier(.3,1.5,.5,1) forwards}
+@keyframes pm{to{opacity:.85;transform:none}}
+#rider .q{opacity:0}
+#rider.lost .q{opacity:1}
+#rider.lost #riderIn{animation:huh .5s 3}
+@keyframes huh{50%{transform:rotate(-8deg)}}
+.tl{list-style:none;padding:4px 0 0;width:100%;flex:1;overflow:hidden;-webkit-mask-image:linear-gradient(#000 72%,transparent);mask-image:linear-gradient(#000 72%,transparent)}
+.tl li{position:relative;padding:0 0 14px 24px;color:var(--mute);animation:li .5s ease both}
+.tl li::before{content:"";position:absolute;left:4px;top:6px;width:9px;height:9px;border-radius:50%;background:#d6cec2}
+.tl li::after{content:"";position:absolute;left:8px;top:19px;bottom:-1px;width:1.5px;background:#e4ddd2}
+.tl li.cur{color:var(--ink)}
+.tl li.cur::before{background:var(--red);box-shadow:0 0 0 4px rgba(212,60,51,.18)}
+.tl li.bad.cur::before{background:var(--ink);box-shadow:0 0 0 4px rgba(38,34,43,.16)}
+.tl .tm{font-size:12px;font-variant-numeric:tabular-nums}
+.tl .tx{font-family:var(--hand);font-size:17px;line-height:1.45}
+.tl .st{font-weight:700}
+@keyframes li{from{opacity:0;transform:translateY(-10px)}}
+#dim{position:absolute;inset:0;background:#0d1226;display:grid;place-items:center;opacity:0;pointer-events:none;transition:opacity 1s;z-index:5;padding:28px}
+#dim.on{opacity:1;pointer-events:auto}
+#dim p{font:700 clamp(30px,9vw,40px)/1.5 var(--hand);color:#f3f0ea;text-align:center;white-space:pre-line}
+</style>
+<section class="scene" id="sTrack">
+  <div class="trk-hd"><div><small>运单号 SX 2026 1217 1717</small><h2>物流详情</h2></div><span class="pill" id="pill">运输中</span></div>
+  <div class="map"><svg id="map" viewBox="0 0 340 230" role="img" aria-label="包裹的派送路线"></svg></div>
+  <ol class="tl" id="tl" aria-live="polite"></ol>
+  <div class="sub">轻点屏幕，看下一条</div>
+  <div id="dim"><p id="dimP"></p></div>
+</section>
+
+<style>
+#sSeek{padding:0}
+#town{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:crosshair}
+#town .tsvg{position:absolute;inset:0;width:100%;height:100%}
+#dk{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transition:opacity 1.4s}
+#dk.off{opacity:0}
+.sk-top{position:absolute;top:max(64px,env(safe-area-inset-top));left:20px;right:20px;text-align:center;pointer-events:none;z-index:3}
+.sk-top h2{color:#f4f1ea;text-shadow:0 2px 14px rgba(0,0,0,.85);min-height:1.2em}
+.sk-top .sub{color:#d4dbef;margin-top:6px;text-shadow:0 1px 8px #000;font-size:15px}
+.bub{position:absolute;z-index:4;transform:translate(-50%,calc(-100% - 10px)) scale(.6);opacity:0;transition:opacity .25s,transform .3s cubic-bezier(.3,1.5,.5,1);background:#fffdf8;color:var(--ink);border:2px solid var(--ink);border-radius:14px;padding:6px 12px;font:700 15px/1.35 var(--hand);white-space:nowrap;pointer-events:none}
+.bub::after{content:"";position:absolute;left:var(--tail,50%);bottom:-8px;width:12px;height:12px;margin-left:-6px;background:#fffdf8;border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:rotate(45deg)}
+.bub.on{opacity:1;transform:translate(-50%,calc(-100% - 10px)) scale(1)}
+.bub.big{font-size:17px;white-space:normal;width:max-content;max-width:min(84vw,330px);text-align:center}
+.sk-bot{position:absolute;left:20px;right:20px;bottom:max(26px,env(safe-area-inset-bottom));display:grid;justify-items:center;z-index:5}
+.sk-bot .btn{min-height:54px;font-size:17px;width:100%;max-width:320px}
+#taG{transition:transform .9s cubic-bezier(.3,1.4,.5,1)}
+.found #taG{transform:translate(var(--dx),0)}
+#taJ.jump{animation:jump .5s ease 2}
+@keyframes jump{50%{transform:translateY(-16px)}}
+.mo-o{display:none}
+.surp .mo-o{display:inline}
+.surp .mo-n{display:none}
+.eye{transform-box:fill-box;transform-origin:center;animation:blink 4.2s infinite}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}95%{transform:scaleY(.12)}}
+#meG{opacity:0;transform:translate(-80px,0);transition:transform 1.1s cubic-bezier(.3,1.2,.5,1),opacity .6s}
+.met #meG{opacity:1;transform:none}
+.tw{animation:tw 1.6s ease-in-out infinite}
+@keyframes tw{50%{opacity:.2}}
+.cateye{transform-box:fill-box;transform-origin:center}
+.lit .cateye{animation:shine .5s 2}
+@keyframes shine{50%{transform:scale(1.7)}}
+</style>
+<section class="scene" id="sSeek">
+  <div id="town"><canvas id="dk"></canvas><div id="bubs"></div></div>
+  <div class="sk-top"><h2 class="h2" id="skT"></h2><div class="sub" id="skH">手指按住拖动，当手电筒</div></div>
+  <div class="sk-bot"><button class="btn pri" id="skGo" hidden>签收包裹</button></div>
+</section>
+
+<style>
+#sSign{justify-content:center;gap:12px}
+.pda{position:relative;width:min(86vw,340px);border-radius:30px;padding:18px 14px 14px;margin-top:10px;background:linear-gradient(160deg,#f7c75e,#eaa63a);border:2px solid var(--ink);box-shadow:inset 0 2px 0 rgba(255,255,255,.55),inset 0 -5px 0 rgba(0,0,0,.12),0 6px 0 -1px var(--ink)}
+.pda::before{content:"";position:absolute;top:-14px;left:50%;width:76px;height:14px;margin-left:-38px;border-radius:8px 8px 0 0;background:#3a3440;border:2px solid var(--ink);border-bottom:0}
+.pda-top{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:#7a5418;padding:0 6px 8px}
+.pda-top i{width:8px;height:8px;border-radius:50%;background:#58d16b;box-shadow:0 0 6px #58d16b}
+.pda-scr{border-radius:14px;background:#e9efe4;border:2px solid #3a3440;box-shadow:inset 0 3px 10px rgba(0,0,0,.12);padding:10px 12px 12px;text-align:left}
+.pda-scr h3{font-size:14px;margin-bottom:2px;color:#3a3440}
+.pda-row{display:flex;justify-content:space-between;gap:10px;font-size:13px;border-bottom:1px dashed #b8c2b1;padding:4px 0}
+.pda-row span{color:#6c7766;flex:none}
+.pda-row b{font-weight:600;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sig{position:relative;height:clamp(118px,21vh,160px);margin-top:10px;border-radius:10px;background:#fff;border:1.5px solid #b8c2b1;touch-action:none}
+#sig{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
+.sig-ph{position:absolute;left:12px;top:8px;font-size:13px;color:#98a394;pointer-events:none}
+.sig-ln{position:absolute;left:30px;right:14px;bottom:28px;border-bottom:1.5px dashed #ccd3c7;pointer-events:none}
+.sig-x{position:absolute;left:12px;bottom:28px;font-size:14px;color:#98a394;pointer-events:none}
+.pda-keys{display:flex;gap:10px;margin-top:12px}
+.pda-keys button{flex:1;min-height:50px;border-radius:14px;background:#3a3440;color:#fff;font-weight:700;border:2px solid var(--ink);box-shadow:inset 0 -4px 0 rgba(0,0,0,.35)}
+.pda-keys button:active{box-shadow:inset 0 -1px 0 rgba(0,0,0,.35);transform:translateY(2px)}
+.pda-keys .ok{background:var(--red)}
+.stampBig{position:absolute;left:50%;top:50%;width:190px;height:190px;margin:-95px 0 0 -95px;border-radius:50%;border:7px double var(--red);color:var(--red);display:grid;place-content:center;text-align:center;opacity:0;transform:rotate(-14deg) scale(2.4);pointer-events:none;background:rgba(255,253,248,.4)}
+.stampBig b{font:700 46px/1 var(--hand)}
+.stampBig small{font-size:12px;font-weight:700;margin-top:6px}
+.stampBig.on{animation:stampIn .36s cubic-bezier(.3,1.5,.5,1) forwards}
+@keyframes stampIn{to{opacity:.94;transform:rotate(-14deg) scale(1)}}
+</style>
+<section class="scene" id="sSign">
+  <h2 class="h2">请签收</h2>
+  <div class="sub">派送员 <b id="sgFrom"></b> 已到达，请收件人签字</div>
+  <div class="pda">
+    <div class="pda-top"><span>小雪橇速递 · 签收终端</span><i></i></div>
+    <div class="pda-scr">
+      <h3>签收确认</h3>
+      <div class="pda-row"><span>收件人</span><b id="sgTo"></b></div>
+      <div class="pda-row"><span>物品</span><b>一场认真的雪（易碎）</b></div>
+      <div class="pda-row"><span>时间</span><b id="sgTime"></b></div>
+      <div class="sig"><canvas id="sig" aria-label="签名区"></canvas><span class="sig-ph" id="sigPh">请用手指在这里签名</span><span class="sig-x">✕</span><i class="sig-ln"></i></div>
+    </div>
+    <div class="pda-keys"><button id="sgClr">重写</button><button class="ok" id="sgOk">确认签收</button></div>
+    <div class="stampBig" id="sgStamp"><b>已签收</b><small id="sgStampD"></small></div>
+  </div>
+</section>
+
+<style>
+#sBox{justify-content:center;gap:10px}
+.bxw{position:relative;width:min(78vw,320px);aspect-ratio:1/1.08;perspective:1000px;touch-action:none;margin:22px auto 10px;transition:transform 1s cubic-bezier(.6,0,.4,1),opacity .8s}
+.bxw.zoom{transform:scale(2.4);opacity:0}
+.bx{position:absolute;inset:0;border-radius:6px;background:#8e6232;border:2px solid var(--ink);box-shadow:0 28px 30px -22px rgba(60,35,10,.65)}
+.bx-in{position:absolute;inset:6%;border-radius:4px;background-color:#b98a52;background-size:110px 110px;box-shadow:inset 0 12px 20px rgba(50,25,5,.55);overflow:hidden}
+.bx-in svg{position:absolute;inset:8%;width:84%;height:84%}
+.flap{position:absolute;top:0;bottom:0;width:50%;transform-style:preserve-3d;transition:transform 1.1s cubic-bezier(.3,.75,.2,1);z-index:2}
+.flap.L{left:0;transform-origin:0 50%}
+.flap.R{right:0;transform-origin:100% 50%}
+.flap .fc,.flap .bk{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:2px solid var(--ink)}
+.flap.L .fc{background:linear-gradient(90deg,#d5a66c,#cd9c60);border-radius:6px 0 0 6px}
+.flap.R .fc{background:linear-gradient(90deg,#c6955a,#d0a065);border-radius:0 6px 6px 0}
+.flap .bk{transform:rotateY(180deg);background:#e3c696}
+.bxw.open .flap.L{transform:rotateY(-124deg)}
+.bxw.open .flap.R{transform:rotateY(124deg)}
+.tp{position:absolute;top:-4%;bottom:-4%;width:16%;background:linear-gradient(90deg,#c9342b,#df4a40)}
+.flap.L .tp{right:0}
+.flap.R .tp{left:0}
+.tape{position:absolute;top:-4%;bottom:-4%;left:42%;width:16%;z-index:3;background:linear-gradient(90deg,#c9342b,#e04b41 55%,#c9342b);border-left:2px solid var(--ink);border-right:2px solid var(--ink);display:flex;justify-content:center;align-items:center;overflow:hidden;transition:opacity .25s}
+.tape span{writing-mode:vertical-rl;font:700 11px/1 var(--ui);color:rgba(255,255,255,.92);letter-spacing:.3em;white-space:nowrap}
+.bxw.open .tape,.bxw.open .cutL{opacity:0}
+.cutL{position:absolute;left:50%;width:3px;margin-left:-1.5px;top:0;height:0;background:#2a0c0a;z-index:4;border-radius:2px;transition:opacity .2s}
+.cutter{position:absolute;z-index:6;width:44px;height:44px;margin:-40px 0 0 -8px;pointer-events:none;opacity:0;transition:opacity .2s}
+.cutter.on{opacity:1}
+.lbl{position:absolute;left:8%;top:12%;width:70%;background:#fffdf8;border:1.5px solid var(--ink);border-radius:4px;padding:5px 7px;transform:rotate(-3deg);font-size:10.5px;line-height:1.45;text-align:left}
+.lbl-hd{display:flex;justify-content:space-between;gap:4px;border-bottom:1.5px solid var(--ink);padding-bottom:2px;margin-bottom:2px;font-weight:700}
+.lbl-hd b{color:var(--red);white-space:nowrap}
+.lbl-r{display:flex;gap:5px;align-items:baseline}
+.lbl-r span{color:var(--mute);flex:none}
+.lbl-r b{font:700 13px/1.4 var(--hand);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lbl-nt{margin-top:2px;padding-top:2px;border-top:1px dashed #b9b0a4;font:12px/1.35 var(--hand);color:var(--ink2)}
+.lbl-bc{height:14px;margin-top:4px;background:repeating-linear-gradient(90deg,var(--ink) 0 1px,transparent 1px 3px,var(--ink) 3px 5px,transparent 5px 6px,var(--ink) 6px 7px,transparent 7px 10px)}
+.stk{position:absolute;right:16%;top:14%;width:44%;aspect-ratio:1;border-radius:50%;background:var(--red);border:2px solid var(--ink);color:#fff;display:grid;place-content:center;text-align:center;transform:rotate(10deg);font:700 17px/1.1 var(--hand)}
+.stk small{font:700 8px/1 var(--ui);letter-spacing:.05em}
+.arw{position:absolute;right:20%;bottom:30%;width:34%}
+.hw{position:absolute;right:16%;bottom:10%;font:700 22px/1 var(--hand);color:#2b3d7a;transform:rotate(-8deg)}
+.cr{position:absolute;left:50%;top:46%;width:26px;height:5px;margin:-2px 0 0 -13px;border-radius:3px;z-index:7;animation:crfly 1.25s cubic-bezier(.2,.8,.3,1) forwards}
+@keyframes crfly{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+</style>
+<section class="scene" id="sBox">
+  <h2 class="h2" id="boxT">拆开看看</h2>
+  <div class="sub" id="boxHint">沿着中间的胶带，从上往下划一刀</div>
+  <div class="bxw" id="bxw">
+    <div class="bx"><div class="bx-in" id="bxIn"></div></div>
+    <div class="flap L"><div class="fc"><div class="tp"></div>
+      <div class="lbl"><div class="lbl-hd"><b>小雪橇速递</b><span>SX1717</span></div>
+        <div class="lbl-r"><span>收</span><b id="lbTo"></b></div>
+        <div class="lbl-r"><span>寄</span><b id="lbFrom"></b></div>
+        <div class="lbl-r"><span>物品</span><b>一场认真的雪</b></div>
+        <div class="lbl-nt">易碎，轻拿轻放；拆的时候要笑</div><div class="lbl-bc"></div></div>
+    </div><div class="bk"></div></div>
+    <div class="flap R"><div class="fc"><div class="tp"></div>
+      <div class="stk"><span>易碎</span><small>FRAGILE</small></div>
+      <svg class="arw" viewBox="0 0 60 40" aria-hidden="true"><path d="M14 36V8M6 16l8-8 8 8M44 36V8M36 16l8-8 8 8" stroke="#26222b" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div class="hw">17:17</div>
+    </div><div class="bk"></div></div>
+    <div class="tape"><span>小雪橇速递 · 易碎 · 轻拿轻放</span></div>
+    <i class="cutL" id="cutL"></i>
+    <svg class="cutter" id="cutter" viewBox="0 0 44 44" aria-hidden="true"><g transform="rotate(35 22 22)"><rect x="17" y="2" width="11" height="26" rx="3" fill="#f2b544" stroke="#26222b" stroke-width="2"/><path d="M19 28h7l-1 12-5-4z" fill="#dfe4ea" stroke="#26222b" stroke-width="2" stroke-linejoin="round"/><path d="M20 8h5M20 13h5" stroke="#26222b" stroke-width="1.5"/></g></svg>
+  </div>
+  <button class="btn" id="boxTap" hidden>划不开？点这里拆</button>
+</section>
+
+<style>
+#sHub{background-color:#b98a52;background-size:140px 140px;box-shadow:inset 0 0 0 12px #8e6232,inset 0 0 70px 24px rgba(55,28,6,.5);padding:max(64px,env(safe-area-inset-top)) 16px max(18px,env(safe-area-inset-bottom));overflow-y:auto;justify-content:flex-start}
+.hub-hd{position:relative;width:min(100%,330px);background:var(--paper);border:2px solid var(--ink);border-radius:6px;padding:10px 14px 8px;text-align:center;transform:rotate(-1.2deg);box-shadow:0 4px 0 -1px var(--ink);flex:none}
+.hub-hd::before,.hub-hd::after{content:"";position:absolute;top:-9px;width:54px;height:18px;background:rgba(242,181,68,.88)}
+.hub-hd::before{left:-14px;transform:rotate(-24deg)}
+.hub-hd::after{right:-14px;transform:rotate(22deg);background:rgba(143,211,182,.9)}
+.hub-hd h2{font:700 24px/1.2 var(--hand)}
+.hub-hd .sub{color:var(--ink2)}
+.hub-pg{font-size:12px;font-weight:700;color:var(--red);margin-top:2px;font-variant-numeric:tabular-nums}
+.hub-grid{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px;flex:none}
+.it{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 2px 6px;border-radius:14px;transition:transform .2s}
+.it:active{transform:scale(.95)}
+.it svg{width:100%;max-width:122px;height:auto;display:block}
+.tg{position:relative;font:700 14px/1.3 var(--hand);background:var(--paper);border:1.5px solid var(--ink);border-radius:4px;padding:3px 10px 3px 18px;white-space:nowrap}
+.tg::before{content:"";position:absolute;left:6px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;border:1.5px solid var(--ink)}
+.it.done::after{content:"已拆";position:absolute;right:12%;top:2px;width:32px;height:32px;border-radius:50%;border:2px solid var(--red);color:var(--red);background:rgba(255,253,248,.9);display:grid;place-items:center;font:700 11px/1 var(--ui);transform:rotate(-14deg)}
+.it-jar{grid-column:1/-1}
+.it-jar #hubJar{display:block;width:min(34vw,132px);aspect-ratio:200/270}
+.it-jar #hubJar svg{max-width:none;height:100%}
+.it-jar .tg{background:var(--gold)}
+.it-jar.ready #hubJar{animation:float 1.8s ease-in-out infinite}
+.it-jar.ready::before{content:"";position:absolute;left:50%;top:42%;width:220px;height:220px;margin:-110px 0 0 -110px;border-radius:50%;background:radial-gradient(rgba(255,236,180,.9),rgba(255,236,180,0) 68%);animation:halo 1.8s ease-in-out infinite;pointer-events:none}
+@keyframes float{50%{transform:translateY(-7px)}}
+@keyframes halo{50%{transform:scale(1.12);opacity:.65}}
+.it.nope{animation:nope .45s}
+@keyframes nope{20%{transform:rotate(-5deg)}40%{transform:rotate(5deg)}60%{transform:rotate(-3deg)}80%{transform:rotate(2deg)}}
+.it-note{grid-column:1/-1;animation:peek .7s cubic-bezier(.3,1.5,.5,1)}
+.it-note svg{max-width:78px}
+@keyframes peek{from{transform:translateY(34px) rotate(-8deg);opacity:0}}
+</style>
+<section class="scene" id="sHub">
+  <div class="hub-hd"><h2>箱子里有这些</h2><div class="sub" id="hubSub">点一样，拆一样</div><div class="hub-pg" id="hubPg"></div></div>
+  <div class="hub-grid" id="hubGrid">
+    <button class="it" data-k="rc"><svg viewBox="0 0 140 112" aria-hidden="true"><ellipse cx="70" cy="106" rx="44" ry="5" fill="rgba(50,25,5,.3)"/><g transform="rotate(-6 70 56)"><path d="M38 16h64v74l-8 6-8-6-8 6-8-6-8 6-8-6-8 6-8-6-8 6z" fill="#fffef9" stroke="#26222b" stroke-width="2" stroke-linejoin="round"/><rect x="30" y="8" width="80" height="14" rx="7" fill="#ebe4d8" stroke="#26222b" stroke-width="2"/><g fill="#26222b"><rect x="46" y="30" width="48" height="3" opacity=".75"/><rect x="46" y="38" width="34" height="2.5" opacity=".45"/><rect x="46" y="45" width="40" height="2.5" opacity=".45"/><rect x="46" y="52" width="28" height="2.5" opacity=".45"/><rect x="46" y="62" width="48" height="1.5" opacity=".4"/></g><text x="70" y="79" text-anchor="middle" font-size="11" font-weight="700" fill="#d43c33" font-family="LXGW WenKai,serif">合计 无价</text></g></svg><span class="tg">年度听歌小票</span></button>
+    <button class="it" data-k="cp"><svg viewBox="0 0 140 112" aria-hidden="true"><ellipse cx="70" cy="104" rx="50" ry="5" fill="rgba(50,25,5,.3)"/><g transform="translate(70 42) rotate(-4)"><path d="M-24 0a24 24 0 0 1 48 0z" fill="#e0a238" stroke="#26222b" stroke-width="2"/><path d="M-24 0a24 24 0 0 0 48 0z" fill="#fffdf8" stroke="#26222b" stroke-width="2"/><rect x="-25" y="-2.5" width="50" height="5" rx="2" fill="#26222b"/><ellipse cx="-9" cy="-12" rx="5" ry="3.2" fill="#fff" opacity=".6"/></g><g transform="translate(42 74) rotate(-14)"><path d="M-24 0a24 24 0 0 1 48 0z" fill="#d43c33" stroke="#26222b" stroke-width="2"/><path d="M-24 0a24 24 0 0 0 48 0z" fill="#fffdf8" stroke="#26222b" stroke-width="2"/><rect x="-25" y="-2.5" width="50" height="5" rx="2" fill="#26222b"/><ellipse cx="-9" cy="-12" rx="5" ry="3.2" fill="#fff" opacity=".6"/></g><g transform="translate(98 76) rotate(12)"><path d="M-24 0a24 24 0 0 1 48 0z" fill="#2f7a63" stroke="#26222b" stroke-width="2"/><path d="M-24 0a24 24 0 0 0 48 0z" fill="#fffdf8" stroke="#26222b" stroke-width="2"/><rect x="-25" y="-2.5" width="50" height="5" rx="2" fill="#26222b"/><ellipse cx="-9" cy="-12" rx="5" ry="3.2" fill="#fff" opacity=".6"/></g></svg><span class="tg">三颗扭蛋</span></button>
+    <button class="it" data-k="tape"><svg viewBox="0 0 140 112" aria-hidden="true"><ellipse cx="70" cy="104" rx="50" ry="5" fill="rgba(50,25,5,.3)"/><g transform="rotate(5 70 58)"><rect x="18" y="24" width="104" height="66" rx="8" fill="#36323d" stroke="#26222b" stroke-width="2"/><rect x="26" y="31" width="88" height="34" rx="4" fill="#fffdf8"/><rect x="26" y="31" width="88" height="7" rx="2" fill="#d43c33"/><text x="70" y="55" text-anchor="middle" font-size="11" font-weight="700" fill="#26222b" font-family="LXGW WenKai,serif">送你的歌</text><rect x="44" y="60" width="52" height="16" rx="8" fill="#1b1a1f"/><circle cx="56" cy="68" r="5.5" fill="#fffdf8"/><circle cx="84" cy="68" r="5.5" fill="#fffdf8"/><path d="M46 90l6-10h36l6 10" fill="#4a4552" stroke="#26222b" stroke-width="2"/></g></svg><span class="tg">一盘磁带</span></button>
+    <button class="it" data-k="card"><svg viewBox="0 0 140 112" aria-hidden="true"><ellipse cx="70" cy="104" rx="52" ry="5" fill="rgba(50,25,5,.3)"/><g transform="rotate(-5 70 56)"><rect x="14" y="20" width="112" height="76" rx="4" fill="#fffdf8" stroke="#26222b" stroke-width="2"/><rect x="95" y="27" width="23" height="27" fill="#d43c33"/><path d="M106.5 33v15M99 40.5h15M101.5 35.5l10 10M111.5 35.5l-10 10" stroke="#fff" stroke-width="1.5"/><circle cx="92" cy="52" r="11" fill="none" stroke="#3b3550" stroke-width="1.5" opacity=".6"/><g stroke="#cbbfae" stroke-width="1.5"><path d="M24 64h60M24 74h70M24 84h50"/></g><text x="24" y="52" font-size="12" font-weight="700" fill="#26222b" font-family="LXGW WenKai,serif">见字如面</text></g></svg><span class="tg">一张明信片</span></button>
+    <button class="it it-note" data-k="note" hidden><svg viewBox="0 0 100 70" aria-hidden="true"><ellipse cx="50" cy="64" rx="34" ry="4" fill="rgba(50,25,5,.3)"/><g transform="rotate(-8 50 34)"><path d="M14 12 84 8 88 56 18 58Z" fill="#fffdf8" stroke="#26222b" stroke-width="2" stroke-linejoin="round"/><path d="M14 12 50 36 84 8" fill="none" stroke="#26222b" stroke-width="1.5" opacity=".45"/><rect x="38" y="2" width="26" height="10" fill="#8fd3b6" opacity=".9" transform="rotate(-6 51 7)"/></g></svg><span class="tg">夹层里的小纸条</span></button>
+    <button class="it it-jar" data-k="jar"><span id="hubJar"></span><span class="tg">一场认真的雪 · 最后再开</span></button>
+  </div>
+</section>
+
+<style>
+.sheet{position:fixed;top:0;bottom:0;left:calc(50% - var(--W)/2);width:var(--W);z-index:30;background:var(--bg);display:flex;flex-direction:column;align-items:center;gap:12px;padding:max(66px,env(safe-area-inset-top)) 20px max(22px,env(safe-area-inset-bottom));overflow-y:auto;opacity:0;visibility:hidden;transform:translateY(26px);transition:opacity .45s,transform .45s,visibility 0s .45s}
+.sheet.on{opacity:1;visibility:visible;transform:none;transition:opacity .45s,transform .45s}
+.sh-x{position:absolute;top:max(14px,env(safe-area-inset-top));left:12px;min-height:40px;padding:0 14px;border-radius:999px;font-size:14px;color:var(--ink2);border:1.5px solid rgba(38,34,43,.25)}
+.sh-ok{margin-top:auto;min-width:210px;flex:none}
+.prn{position:relative;z-index:2;flex:none;width:min(80vw,300px);height:62px;border-radius:18px 18px 10px 10px;background:linear-gradient(#4b4653,#34303b);border:2px solid var(--ink);color:#d7d0de;font-size:11px;font-weight:600;display:flex;justify-content:center;padding-top:9px}
+.prn::after{content:"";position:absolute;right:14px;top:12px;width:8px;height:8px;border-radius:50%;background:#7ee08a;box-shadow:0 0 6px #7ee08a}
+.prn i{position:absolute;left:10%;right:10%;bottom:9px;height:7px;border-radius:4px;background:#121015}
+#rcClip{position:relative;z-index:1;flex:none;width:min(70vw,268px);margin-top:-24px;overflow:hidden;height:0;transition:height .25s ease-out,transform .6s cubic-bezier(.3,1.4,.5,1)}
+#rcClip.torn{transform:translateY(16px) rotate(-2.5deg)}
+.rc{background:#fffef9;padding:28px 16px 24px;font:13px/1.75 var(--mono);color:#2d2a30;-webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%}
+.rc .c{text-align:center}
+.rc .big{font:700 21px/1.3 var(--hand);text-align:center}
+.rc .sm{font-size:11px;color:#7d766c;text-align:center}
+.rc .row{display:flex;justify-content:space-between;gap:12px}
+.rc .row span:first-child{font-family:var(--ui)}
+.rc .row span:last-child{white-space:nowrap;text-align:right}
+.rc .row.b span:last-child{font:700 16px/1.75 var(--hand);color:var(--red)}
+.rc .hr{border-top:1.5px dashed #b9b2a8;margin:6px 0}
+.rc .bc{display:flex;justify-content:center;height:36px;margin:8px 0 2px}
+.rc .bc i{display:block;height:100%;background:#2d2a30}
+.caps{display:flex;gap:16px;justify-content:center;flex:none;margin-top:8px}
+.cap{position:relative;width:clamp(72px,22vw,96px);aspect-ratio:1}
+.cap i{position:absolute;left:0;right:0}
+.cap .top{top:0;height:50%;border-radius:999px 999px 0 0;border:2px solid var(--ink);border-bottom:0;background:radial-gradient(circle at 32% 36%,rgba(255,255,255,.8) 0 10%,transparent 11%),var(--c);transform-origin:85% 100%;transition:transform .55s cubic-bezier(.3,1.4,.5,1),opacity .55s}
+.cap .bot{bottom:0;height:50%;border-radius:0 0 999px 999px;border:2px solid var(--ink);border-top:0;background:#fffdf8;box-shadow:inset 0 -8px 0 rgba(0,0,0,.06)}
+.cap .band{top:calc(50% - 3px);height:6px;left:-2px;right:-2px;border-radius:3px;background:var(--ink)}
+.cap.wob{animation:wob .5s}
+@keyframes wob{25%{transform:rotate(-14deg)}75%{transform:rotate(14deg)}}
+.cap.open .top{transform:translate(20%,-40%) rotate(40deg);opacity:0}
+.cap.open{opacity:.3}
+.cp-stage{width:100%;min-height:178px;display:grid;justify-items:center;align-content:center;gap:12px;flex:none}
+.cpn{display:flex;width:100%;max-width:330px;border-radius:12px;background:var(--paper);border:2px solid var(--ink);box-shadow:0 5px 0 -1px var(--ink);animation:cpin .6s cubic-bezier(.3,1.5,.5,1)}
+.cpn.take{animation:take .5s ease-in forwards}
+@keyframes cpin{from{transform:translateY(-60px) scale(.4);opacity:0}}
+@keyframes take{to{transform:translateY(140px) scale(.25);opacity:0}}
+.cpn-l{flex:none;width:66px;background:var(--c);color:#fff;border-radius:10px 0 0 10px;border-right:2px dashed rgba(255,255,255,.8);display:grid;place-content:center;text-align:center;font-variant-numeric:tabular-nums;line-height:1.15}
+.cpn-l b{font-size:19px}
+.cpn-l small{font-size:11px;opacity:.88}
+.cpn-r{padding:12px 14px;text-align:left;display:grid;gap:2px}
+.cpn-r small{font-size:11px;color:var(--mute)}
+.cpn-r h4{font:700 23px/1.2 var(--hand);color:var(--c)}
+.cpn-r p{font:16px/1.45 var(--hand)}
+.cpn-r em{font-style:normal;font-size:12px;color:var(--ink2);margin-top:2px}
+.wallet{display:flex;gap:10px;align-items:center;padding:6px 16px;border-radius:999px;border:2px dashed var(--ink);font-size:14px;flex:none}
+.wallet span{font-variant-numeric:tabular-nums;font-weight:700;color:var(--red)}
+.cas{position:relative;flex:none;width:min(80vw,310px);aspect-ratio:1.58;border-radius:14px;background:linear-gradient(160deg,#3d3944,#28252e);border:2px solid var(--ink);box-shadow:0 6px 0 -1px var(--ink)}
+.cas::before,.cas::after{content:"";position:absolute;top:7px;width:7px;height:7px;border-radius:50%;background:#8c8594}
+.cas::before{left:8px}
+.cas::after{right:8px}
+.cas-lb{position:absolute;left:7%;right:7%;top:9%;height:66%;border-radius:8px;background:#fffdf8;padding:5px 10px;text-align:left;overflow:hidden}
+.cas-lb::before{content:"";position:absolute;left:0;right:0;top:0;height:7px;background:var(--red)}
+.cas-lb small{display:block;margin-top:5px;font-size:10px;font-weight:700;color:var(--red)}
+.cas-lb b{display:block;font:700 clamp(17px,5.2vw,21px)/1.2 var(--hand);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cas-win{position:absolute;left:22%;right:22%;top:47%;height:24%;border-radius:999px;background:#1b1a1f;border:2px solid #55505d;display:flex;justify-content:space-between;align-items:center;padding:0 6%}
+.reel{width:28%;aspect-ratio:1;border-radius:50%;background:repeating-conic-gradient(#fffdf8 0 22deg,#cfc6b6 22deg 60deg);box-shadow:0 0 0 3px #7a5a3a}
+.cas.play .reel{animation:spin 2.2s linear infinite}
+.cas-ft{position:absolute;left:27%;right:27%;bottom:0;height:16%;background:#4a4552;clip-path:polygon(9% 0,91% 0,100% 100%,0 100%)}
+.songs{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;flex:none}
+.songs button{min-height:44px;border-radius:12px;border:2px solid var(--ink);background:var(--paper);font:700 15px/1.2 var(--hand);padding:6px}
+.songs button.on{background:var(--ink);color:#fff}
+.own{width:100%;display:flex;gap:8px;flex:none}
+.own input{flex:1;font:16px/1.4 var(--ui);padding:10px 14px;border-radius:999px;border:2px solid var(--ink);background:#fff;color:var(--ink);user-select:text;-webkit-user-select:text}
+.own .btn{min-height:44px;padding:6px 16px;box-shadow:0 2px 0 var(--ink)}
+.why{font:700 18px/1.6 var(--hand);text-align:center;white-space:pre-line}
+.row2{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:100%}
+.row2 .btn{flex:1 1 130px;font-size:15px;min-height:46px;padding:8px 12px}
+.pc{flex:none;width:min(84vw,340px,calc((100vh - 200px)*.6667));width:min(84vw,340px,calc((100svh - 200px)*.6667));aspect-ratio:2/3;perspective:1400px;cursor:pointer}
+.pc-in{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform 1s cubic-bezier(.3,.8,.3,1)}
+.pc.flip .pc-in{transform:rotateY(180deg)}
+.pc-f,.pc-b{position:absolute;inset:0;border-radius:10px;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:2px solid var(--ink);box-shadow:0 6px 0 -1px var(--ink);overflow:hidden;background:var(--paper)}
+.pc-f{padding:10px}
+.pc-f svg{width:100%;height:100%;display:block;border-radius:4px}
+.pc-b{transform:rotateY(180deg);padding:14px 16px 12px;text-align:left;display:flex;flex-direction:column}
+.pc-stp{position:absolute;right:12px;top:12px;width:54px;height:66px}
+.pc-pm{position:absolute;right:40px;top:28px;width:90px;height:90px;opacity:0;transform:scale(1.7) rotate(-12deg);pointer-events:none}
+.pc-pm.on{animation:pmIn .32s cubic-bezier(.3,1.5,.5,1) forwards}
+@keyframes pmIn{to{opacity:1;transform:rotate(-12deg)}}
+.pc-to{font:700 20px/1.4 var(--hand);margin:58px 0 2px;flex:none}
+.pc-tx{--lh:33px;flex:1;font-size:17px;line-height:var(--lh);font-family:var(--hand);color:#2e2a35;white-space:pre-wrap;overflow:hidden;background:repeating-linear-gradient(transparent 0 calc(var(--lh) - 1px),#e8ddcc calc(var(--lh) - 1px) var(--lh))}
+.pc-sg{font:18px/1.4 var(--hand);text-align:right;flex:none;min-height:1.4em}
+.nt{position:relative;flex:none;width:min(78vw,300px);aspect-ratio:1/.86;margin-top:8px;cursor:pointer}
+.nt-f{position:absolute;left:22%;top:12%;width:56%;aspect-ratio:1;background:#fffdf8;border:2px solid var(--ink);box-shadow:0 5px 0 -1px var(--ink);display:grid;place-items:center;transform:rotate(-6deg);transition:transform .6s,opacity .45s}
+.nt-f::before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,transparent 49.4%,rgba(38,34,43,.3) 49.6% 50.4%,transparent 50.6%),linear-gradient(45deg,transparent 49.4%,rgba(38,34,43,.18) 49.6% 50.4%,transparent 50.6%)}
+.nt-f::after{content:"";position:absolute;top:-10px;left:30%;width:40%;height:18px;background:rgba(143,211,182,.92);transform:rotate(-4deg)}
+.nt-f span{position:relative;font:700 18px/1.3 var(--hand);background:#fffdf8;padding:2px 8px}
+.nt-o{position:absolute;inset:0;background:#fffdf8 linear-gradient(rgba(64,120,200,.13) 1px,transparent 1px) 0 0/100% 28px;border:2px solid var(--ink);box-shadow:0 5px 0 -1px var(--ink);padding:26px 22px 18px;text-align:left;display:flex;flex-direction:column;gap:10px;transform:scale(.4) rotate(-10deg);opacity:0;transition:transform .7s cubic-bezier(.3,1.3,.5,1),opacity .4s}
+.nt.open .nt-f{transform:rotate(-6deg) scale(.4);opacity:0}
+.nt.open .nt-o{transform:rotate(-1.5deg);opacity:1}
+.nt-o p{font:700 clamp(21px,6vw,25px)/1.6 var(--hand);flex:1}
+.nt-o small{font-size:13px;color:var(--mute)}
+.nt-o em{font:normal 17px/1.4 var(--hand);text-align:right}
+</style>
+<div class="sheet" id="shRc" role="dialog" aria-label="年度听歌小票">
+  <button class="sh-x" data-x>放回箱子</button>
+  <div class="prn"><span>小雪橇速递 · 小票机</span><i></i></div>
+  <div id="rcClip"><div class="rc" id="rc"></div></div>
+  <div class="sub" id="rcHint"></div>
+  <button class="btn" id="rcTear" hidden>撕下来</button>
+  <button class="btn pri sh-ok" data-ok hidden>收好了</button>
+</div>
+<div class="sheet" id="shCp" role="dialog" aria-label="三颗扭蛋">
+  <button class="sh-x" data-x>放回箱子</button>
+  <h3 class="h2">三颗扭蛋</h3>
+  <div class="sub" id="cpHint"></div>
+  <div class="caps" id="caps"></div>
+  <div class="cp-stage" id="cpStage"></div>
+  <div class="wallet">卡包 <span id="walletN">0 / 3</span></div>
+  <button class="btn pri sh-ok" data-ok hidden>收好了</button>
+</div>
+<div class="sheet" id="shTp" role="dialog" aria-label="一盘磁带">
+  <button class="sh-x" data-x>放回箱子</button>
+  <h3 class="h2" id="tpQ"></h3>
+  <div class="cas" id="cas"><div class="cas-lb"><small>SIDE A · 送你的歌</small><b id="casT"></b></div><div class="cas-win"><i class="reel"></i><i class="reel"></i></div><div class="cas-ft"></div></div>
+  <div class="songs" id="songs"></div>
+  <div class="own"><input id="ownSong" maxlength="16" placeholder="都不是？写下你最想听的" aria-label="自己写歌名"><button class="btn" id="ownOk">就这首</button></div>
+  <div id="tpAfter" hidden style="display:grid;gap:12px;width:100%"><p class="why" id="tpWhy"></p><div class="row2"><a class="btn" id="tpQQ" target="_blank" rel="noopener">去 QQ 音乐听</a><a class="btn" id="tpNE" target="_blank" rel="noopener">去网易云听</a></div></div>
+  <button class="btn pri sh-ok" data-ok hidden>收好了</button>
+</div>
+<div class="sheet" id="shPc" role="dialog" aria-label="一张明信片">
+  <button class="sh-x" data-x>放回箱子</button>
+  <div class="pc" id="pc" role="button" tabindex="0" aria-label="翻转明信片"><div class="pc-in">
+    <div class="pc-f" id="pcF"></div>
+    <div class="pc-b"><div class="pc-stp" id="pcStp"></div><div class="pc-pm" id="pcPm"></div><p class="pc-to" id="pcTo"></p><div class="pc-tx" id="pcTx"></div><p class="pc-sg" id="pcSg"></p></div>
+  </div></div>
+  <div class="sub" id="pcHint"></div>
+  <button class="btn pri sh-ok" data-ok hidden>收好了</button>
+</div>
+<div class="sheet" id="shNt" role="dialog" aria-label="夹层里的小纸条">
+  <button class="sh-x" data-x>放回箱子</button>
+  <div class="sub" id="ntHint"></div>
+  <div class="nt" id="nt" role="button" tabindex="0" aria-label="打开纸条">
+    <div class="nt-f"><span>给 <b id="ntTo"></b></span></div>
+    <div class="nt-o"><p id="ntTx"></p><small>（这句没好意思写在明信片上）</small><em id="ntSg"></em></div>
+  </div>
+  <button class="btn pri sh-ok" data-ok hidden>收好了</button>
+</div>
+
+<style>
+#sJar{padding:0}
+.jbg{position:absolute;inset:0;background:linear-gradient(#0e1631,#1c2a56 55%,#2d4176);opacity:0;transition:opacity 3.2s}
+#sJar.night .jbg{opacity:1}
+#sky{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.jtop{position:absolute;top:max(66px,env(safe-area-inset-top));left:20px;right:20px;transition:opacity .8s;pointer-events:none}
+.jar{position:absolute;left:50%;top:57%;width:min(60vw,250px,calc((100vh - 260px)*.74));aspect-ratio:200/270;transform:translate(-50%,-50%);transition:transform 1.8s cubic-bezier(.5,0,.3,1),opacity 1.8s;touch-action:none;cursor:grab}
+.jar svg{width:100%;height:100%;overflow:visible}
+#lid{transform-box:fill-box;transform-origin:50% 70%;transition:transform .2s}
+#lid.fly{animation:lidfly 1.3s cubic-bezier(.2,.8,.3,1) forwards}
+@keyframes lidfly{to{transform:translate(70px,-300px) rotate(220deg);opacity:0}}
+.jf{animation:jf 5s ease-in-out infinite}
+@keyframes jf{50%{transform:translateY(-12px)}}
+#sJar.out .jar{transform:translate(-50%,0) scale(.6);opacity:0;pointer-events:none}
+.poem{position:absolute;left:24px;right:24px;top:30%;text-align:center;pointer-events:none}
+.poem p{font:700 clamp(23px,6.6vw,30px)/1.6 var(--hand);color:#f6f2ea;white-space:pre-line;text-shadow:0 2px 18px rgba(8,12,36,.95);opacity:0;transform:translateY(12px);transition:opacity 1s,transform 1s}
+.poem p.on{opacity:1;transform:none}
+.poem .ps{font-size:18px;font-weight:400;color:#ffe2a6;margin-top:8px}
+.jend{position:absolute;left:20px;right:20px;bottom:max(30px,env(safe-area-inset-bottom));display:grid;justify-items:center;gap:18px}
+.safe{font:700 24px/1 var(--hand);color:#ff8174;border:4px double #ff8174;border-radius:12px;padding:10px 16px;opacity:0;transform:rotate(-8deg) scale(2)}
+.safe.on{animation:safeIn .4s cubic-bezier(.3,1.5,.5,1) forwards}
+@keyframes safeIn{to{opacity:1;transform:rotate(-8deg)}}
+.jend .btn{min-height:54px;width:100%;max-width:320px;font-size:17px}
+.tapn{position:absolute;left:0;right:0;bottom:max(44px,env(safe-area-inset-bottom));font-size:15px;animation:tw 1.8s ease-in-out infinite}
+</style>
+<section class="scene" id="sJar">
+  <div class="jbg"></div>
+  <canvas id="sky"></canvas>
+  <div class="jtop" id="jtop"><h2 class="h2">最后，打开它吧</h2><div class="sub" id="jHint">按住瓶盖左右拧一拧，或者连点三下</div></div>
+  <div class="jar" id="jar" role="button" tabindex="0" aria-label="拧开瓶盖"></div>
+  <div class="poem" aria-live="polite"><p id="poemP"></p><p class="ps" id="poemS"></p></div>
+  <div class="sub tapn" id="tapn" hidden></div>
+  <div class="jend" id="jend" hidden><div class="safe" id="safe">已安全送达</div><button class="btn pri" id="toEnd">看看收到的包裹</button></div>
+</section>
+
+<style>
+#sEnd{justify-content:center;gap:18px;overflow-y:auto}
+.jr{position:relative;width:min(88vw,360px);background:var(--paper);border:2px solid #0b0f1f;border-radius:8px;padding:14px 14px 16px;transform:rotate(-1.2deg);box-shadow:0 6px 0 -1px #0b0f1f;flex:none;margin-top:auto}
+.jr::before,.jr::after{content:"";position:absolute;top:-10px;width:62px;height:20px;background:rgba(212,60,51,.88)}
+.jr::before{left:-16px;transform:rotate(-28deg)}
+.jr::after{right:-16px;transform:rotate(26deg);background:rgba(242,181,68,.92)}
+.jr-hd{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.jr-hd b{font:700 22px/1.2 var(--hand)}
+.jr-hd small{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.jr-art{border-radius:6px;overflow:hidden;border:2px solid var(--ink)}
+.jr-art svg{display:block;width:100%;height:auto}
+.jr-row{display:flex;gap:14px;margin-top:10px;align-items:center}
+.jr-sig{position:relative;flex:none;width:112px;height:70px;border:1.5px dashed #b9b0a4;border-radius:6px;display:grid;place-items:center}
+.jr-sig img{max-width:100%;max-height:100%}
+.jr-sig span{position:absolute;left:6px;top:3px;font-size:10px;color:var(--mute)}
+.jr-sig i{position:absolute;right:-12px;bottom:-10px;font:700 12px/1 var(--hand);font-style:normal;color:var(--red);border:2.5px double var(--red);border-radius:50%;width:46px;height:46px;display:grid;place-items:center;transform:rotate(-16deg);background:rgba(255,253,248,.75)}
+.jr-items{display:flex;flex-wrap:wrap;gap:5px}
+.jr-items span{font:700 12.5px/1.3 var(--hand);padding:3px 8px;border-radius:999px;border:1.5px solid var(--ink);background:#fff}
+.jr-fin{font:700 clamp(20px,5.8vw,23px)/1.45 var(--hand);text-align:center;margin-top:12px}
+.jr-fin small{display:block;font-size:15px;font-weight:400;color:var(--ink2)}
+.end-cta{width:min(100%,360px);display:grid;gap:10px;flex:none;margin-bottom:auto}
+.dark .btn{border-color:#0b0f1f;box-shadow:0 3px 0 #0b0f1f}
+.links{display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px;color:#aeb7d2}
+.links a,.links button{color:#eef1fa;text-decoration:underline;text-underline-offset:3px;min-height:40px;display:inline-flex;align-items:center;padding:0 4px}
+</style>
+<section class="scene" id="sEnd">
+  <div class="jr">
+    <div class="jr-hd"><b>收到的包裹</b><small id="jrDate"></small></div>
+    <div class="jr-art" id="jrArt"></div>
+    <div class="jr-row"><div class="jr-sig"><span>签收人</span><img id="jrSig" alt="签收签名" hidden><i>已签收</i></div><div class="jr-items" id="jrItems"></div></div>
+    <p class="jr-fin" id="jrFin"></p>
+  </div>
+  <div class="end-cta">
+    <button class="btn pri" id="enReply">回寄一句话</button>
+    <div class="row2"><button class="btn" id="enPoster">生成海报</button><button class="btn" id="enMake">我也要寄一个</button></div>
+    <div class="links"><a id="enSong" target="_blank" rel="noopener"></a><span>·</span><button id="enAgain">再拆一遍</button></div>
+  </div>
+</section>
+
+<style>
+.ov{position:fixed;top:0;bottom:0;left:calc(50% - var(--W)/2);width:var(--W);z-index:70;background:var(--bg);overflow-y:auto;display:none;user-select:text;-webkit-user-select:text;color:var(--ink)}
+.ov.on{display:block}
+.ov .sub{color:var(--mute)}
+.ov-in{padding:max(16px,env(safe-area-inset-top)) 18px 48px;display:grid;gap:16px}
+.ov-hd{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.ov-hd .h2{text-align:left}
+.ov-x{width:44px;height:44px;border-radius:50%;border:2px solid var(--ink);display:grid;place-items:center;font-size:17px;flex:none;background:var(--paper)}
+.mk-pv .noti{transform:none;opacity:1}
+.st h3{font-size:15px;font-weight:700;display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.st h3 i{font-style:normal;width:22px;height:22px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-size:12px;flex:none}
+.rel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.rel button{text-align:left;border:2px solid var(--ink);border-radius:12px;padding:8px 12px;min-height:56px;background:var(--paper)}
+.rel button b{display:block;font-size:15px}
+.rel button small{font-size:12px;color:var(--mute)}
+.rel button.on{background:var(--ink);color:#fff}
+.rel button.on small{color:#d6cfdc}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fld{display:grid;gap:4px;font-size:13px;color:var(--ink2)}
+.ov input,.ov textarea{font:16px/1.5 var(--ui);padding:10px 12px;border-radius:10px;border:2px solid var(--ink);background:#fff;color:var(--ink);width:100%}
+.ov textarea{font-family:var(--hand);resize:vertical}
+.ov input:focus,.ov textarea:focus{outline:none;border-color:var(--red);box-shadow:0 0 0 3px rgba(212,60,51,.2)}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fg{border:2px solid var(--ink);border-radius:14px;padding:8px 8px 10px;display:grid;justify-items:center;gap:6px;background:var(--paper)}
+.fg>b{font-size:14px}
+.fg svg{width:78px;height:96px}
+.fg .seg{width:100%}
+.sw{display:flex;gap:8px}
+.sw button{width:30px;height:30px;border-radius:50%;border:2px solid var(--ink);box-shadow:inset 0 0 0 3px #fff}
+.sw button.on{outline:3px solid var(--gold);outline-offset:1px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:2px solid var(--ink);border-radius:12px;overflow:hidden;background:var(--paper)}
+.seg button{min-height:42px;padding:4px 6px;font-size:14px;display:grid;align-content:center}
+.seg button+button{border-left:2px solid var(--ink)}
+.seg button small{font-size:11px;color:var(--mute)}
+.seg button.on{background:var(--ink);color:#fff}
+.seg button.on small{color:#d6cfdc}
+.go{display:grid;gap:10px}
+.go .btn{width:100%}
+.more{justify-self:center;color:var(--red);font-size:15px;min-height:44px;text-decoration:underline;text-underline-offset:4px}
+.adv{display:grid;gap:10px}
+.sec{border:2px solid var(--ink);border-radius:14px;background:var(--paper)}
+.sec summary{list-style:none;cursor:pointer;padding:12px 14px;display:grid;gap:2px}
+.sec summary::-webkit-details-marker{display:none}
+.sec summary b{font-size:15px}
+.sec summary span{font-size:12px;color:var(--mute)}
+.sec .bd{padding:0 14px 14px;display:grid;gap:10px}
+.alt{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:-4px}
+.alt button{min-height:34px;padding:2px 12px;border-radius:999px;border:1.5px solid var(--red);color:var(--red);font-size:13px}
+.alt span{font-size:12px;color:var(--mute)}
+.chk{display:flex;flex-wrap:wrap;gap:8px}
+.chk label{display:flex;align-items:center;gap:6px;font-size:14px;padding:6px 12px;border-radius:999px;border:1.5px solid var(--ink);min-height:40px;background:#fff}
+.chk input{width:18px;height:18px;padding:0;accent-color:var(--red)}
+.done{display:grid;gap:14px;justify-items:center;text-align:center;padding-top:4vh}
+.ok-ic{width:70px;height:70px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-size:34px;border:2px solid var(--ink);box-shadow:0 4px 0 -1px var(--ink)}
+.lnk{width:100%;font-size:13px;color:var(--ink2);background:#fff;border:1.5px dashed var(--ink);padding:10px 12px;border-radius:10px;word-break:break-all;max-height:86px;overflow:hidden;text-align:left}
+.done .btn{width:100%}
+.tip{font-size:13px;color:var(--ink2);background:#fff;border-radius:12px;padding:10px 12px;text-align:left;border:1.5px solid rgba(38,34,43,.18)}
+.slip{border:2px solid var(--ink);border-radius:12px;background:#fff;overflow:hidden}
+.slip div{display:flex;gap:12px;padding:8px 12px;font-size:14px;border-bottom:1.5px dashed #cfc7bb}
+.slip div:last-child{border-bottom:0}
+.slip span{color:var(--mute);width:4em;flex:none}
+.slip b{font-family:var(--hand);font-size:16px}
+#pImg{width:100%;border-radius:12px;border:2px solid var(--ink);-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
+#rv{position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px}
+.rv-in{width:100%;max-width:400px;display:grid;gap:20px;justify-items:center;text-align:center}
+.rv-in .noti{transform:none;opacity:1;transition:opacity .6s}
+.rv-in.open .noti{opacity:0}
+.env{position:relative;width:min(84vw,330px);aspect-ratio:1.5;cursor:pointer;margin-top:110px}
+.env-b{position:absolute;inset:0;border-radius:10px;background:#c99a62;border:2px solid var(--ink)}
+.env-p{position:absolute;left:6%;right:6%;top:6%;height:150%;border-radius:8px;background:#fffdf8;border:2px solid var(--ink);padding:16px 16px 0;text-align:left;transition:transform 1.1s .45s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;gap:6px;overflow:hidden}
+.env-p b{font:700 17px/1.3 var(--hand);color:var(--red)}
+.env-p p{font:700 clamp(21px,6.2vw,26px)/1.5 var(--hand);white-space:pre-line}
+.env-p i{font:normal 15px/1.3 var(--hand);text-align:right;color:var(--ink2)}
+.env-p small{font-size:12px;color:var(--mute)}
+.env-f{position:absolute;inset:0;border-radius:10px;background:linear-gradient(160deg,#e2b57d,#d3a167);clip-path:polygon(0 0,50% 55%,100% 0,100% 100%,0 100%);z-index:2;border:2px solid var(--ink)}
+.env-fl{position:absolute;left:0;right:0;top:0;height:60%;background:#e9be86;clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top;transition:transform .6s;z-index:3}
+.env-s{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:var(--red);border:2px solid var(--ink);z-index:4;display:grid;place-items:center;color:#fff;font:700 18px/1 var(--hand);transition:opacity .3s}
+.env.open .env-fl{transform:rotateX(180deg);z-index:0}
+.env.open .env-s{opacity:0}
+.env.open .env-p{transform:translateY(-62%);z-index:1}
+.rv-btns{display:grid;gap:10px;width:100%;opacity:0;pointer-events:none;transition:opacity .8s}
+.rv-btns.on{opacity:1;pointer-events:auto}
+</style>
+<div class="ov" id="maker" role="dialog" aria-label="寄一场认真的雪">
+<form class="ov-in" id="mf" novalidate>
+  <div class="ov-hd"><h2 class="h2">寄一场认真的雪</h2><button type="button" class="ov-x" id="mkX" aria-label="关闭">✕</button></div>
+  <div id="mkQ" style="display:grid;gap:18px">
+    <div class="mk-pv" aria-hidden="true"><div class="noti"><div class="noti-hd"><span class="noti-ic"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M4 8h16v11H4zM3 5h18v3H3zM12 5v14"/></svg></span><b>小雪橇速递</b><span>现在</span></div><div class="noti-t">您有一个包裹正在派送</div><div class="noti-b" id="pvB"></div></div></div>
+    <div class="st"><h3><i>1</i>你们是什么关系</h3><div class="rel" id="mkRel"></div></div>
+    <div class="st"><h3><i>2</i>寄给谁，你是谁</h3><div class="two"><label class="fld">寄给<input id="f_to" maxlength="12" placeholder="TA 的名字或昵称" autocomplete="off"></label><label class="fld">寄件人<input id="f_from" maxlength="12" placeholder="你的名字" autocomplete="off"></label></div></div>
+    <div class="st"><h3><i>3</i>捏两个小人</h3><div class="figs" id="mkFigs"></div></div>
+    <div class="st"><h3><i>4</i>节日和长度</h3>
+      <div class="seg" id="mkFest"><button type="button" data-v="xmas">圣诞版</button><button type="button" data-v="ny">新年版</button></div>
+      <div class="seg" id="mkVer" style="margin-top:8px"><button type="button" data-v="lite"><b>精简版</b><small>约 2 分钟</small></button><button type="button" data-v="full"><b>完整版</b><small>约 4 分钟</small></button></div>
+    </div>
+    <div class="go"><button class="btn pri" type="submit">生成专属链接</button><button class="btn" type="button" id="mkPv">先预览一遍</button></div>
+    <button type="button" class="more" id="mkMore">想写得更用心？展开全部文案</button>
+    <div class="adv" id="mkAdv" hidden>
+      <div class="sub">每一段都已经写好了，只改你想改的</div>
+      <details class="sec"><summary><b>物流记录</b><span>一行一条：状态|内容；「」里的地名会出现在地图上</span></summary><div class="bd"><textarea id="f_track" rows="7" aria-label="物流记录"></textarea></div></details>
+      <details class="sec"><summary><b>年度听歌小票</b><span>一行一项：名目|数量</span></summary><div class="bd"><label class="fld">项目<textarea id="f_rc" rows="4"></textarea></label><label class="fld">结账：合计、实付、找零<textarea id="f_pay" rows="3"></textarea></label></div></details>
+      <details class="sec"><summary><b>扭蛋兑换券</b><span>一行一张：券名|说明，最多 3 张</span></summary><div class="bd"><textarea id="f_cp" rows="3" aria-label="兑换券"></textarea></div></details>
+      <details class="sec"><summary><b>磁带</b><span>让 TA 挑的歌，和为什么送这首</span></summary><div class="bd"><label class="fld">问 TA 的一句<input id="f_pickQ"></label><label class="fld">让 TA 挑的歌（一行一首）<textarea id="f_songs" rows="4"></textarea></label><label class="fld">挑完后显示<input id="f_why"></label></div></details>
+      <details class="sec"><summary><b>明信片和小纸条</b><span>最想说的话，和没好意思写的那一句</span></summary><div class="bd"><label class="fld">明信片<textarea id="f_letter" rows="6"></textarea></label><div class="alt" data-k="letter"></div><label class="fld">夹层小纸条<input id="f_note"></label><div class="alt" data-k="note"></div></div></details>
+      <details class="sec"><summary><b>瓶子里的雪</b><span>雪里的话、灯海里的话、祝福和最后一句</span></summary><div class="bd"><label class="fld">雪里的话（一行一句）<textarea id="f_c1" rows="3"></textarea></label><label class="fld">灯海里的话（一行一句）<textarea id="f_c2" rows="3"></textarea></label><label class="fld">最后的祝福<input id="f_wish"></label><div class="alt" data-k="wish"></div><label class="fld">最后一句<input id="f_fin"></label><div class="alt" data-k="fin"></div></div></details>
+      <details class="sec"><summary><b>箱子里放什么</b><span>单独放进或拿掉某样东西</span></summary><div class="bd"><div class="chk" id="mkItems"></div></div></details>
+      <button class="btn pri" type="submit">生成专属链接</button>
+    </div>
+  </div>
+  <div class="done" id="mkDone" hidden>
+    <div class="ok-ic">✓</div>
+    <h2 class="h2">包裹打包好了</h2>
+    <div class="sub" id="mkDoneSub"></div>
+    <div class="lnk" id="mkOut"></div>
+    <button class="btn pri" type="button" id="mkCopy">复制链接</button>
+    <button class="btn" type="button" id="mkCopy2">复制链接和一句话</button>
+    <div class="row2"><button class="btn" type="button" id="mkSee">自己先看一遍</button><button class="btn" type="button" id="mkBack">返回修改</button></div>
+    <div class="tip">发的时候先说一句“给你寄了个包裹，记得签收”，再发链接，TA 更愿意点开。</div>
+  </div>
+</form>
+</div>
+
+<div class="ov" id="rpOv" role="dialog" aria-label="回寄一句话">
+  <div class="ov-in">
+    <div class="ov-hd"><h2 class="h2">回寄单</h2><button class="ov-x" id="rpX" aria-label="关闭">✕</button></div>
+    <div class="slip"><div><span>寄件人</span><b id="rpFrom"></b></div><div><span>收件人</span><b id="rpTo"></b></div><div><span>物品</span><b>一句话</b></div></div>
+    <div id="rpForm" style="display:grid;gap:12px">
+      <div class="sub" style="text-align:left">挑一句，或者自己写</div>
+      <div class="chips" id="rpChips" style="justify-content:flex-start"></div>
+      <textarea id="rpTxt" rows="3" maxlength="80" placeholder="想对 TA 说的话（80 字以内）" aria-label="回寄的话"></textarea>
+      <button class="btn pri" id="rpGo">生成回寄链接</button>
+    </div>
+    <div id="rpDone" hidden style="display:grid;gap:12px">
+      <div class="sub" id="rpTip" style="text-align:left"></div>
+      <div class="lnk" id="rpOut"></div>
+      <button class="btn pri" id="rpCopy">复制链接</button>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="pOv" role="dialog" aria-label="分享海报">
+  <div class="ov-in">
+    <div class="ov-hd"><h2 class="h2">分享海报</h2><button class="ov-x" id="pX" aria-label="关闭">✕</button></div>
+    <div class="sub" id="pTip" style="text-align:left"></div>
+    <img id="pImg" alt="拼贴海报">
+  </div>
+</div>
+
+<div id="rv" hidden>
+  <div class="rv-in">
+    <div class="noti"><div class="noti-hd"><span class="noti-ic"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M4 8h16v11H4zM3 5h18v3H3zM12 5v14"/></svg></span><b>小雪橇速递</b><span>现在</span></div><div class="noti-t">您寄出的包裹已签收</div><div class="noti-b" id="rvB"></div></div>
+    <div class="env" id="env" role="button" tabindex="0" aria-label="拆开回信"><div class="env-b"></div><div class="env-p"><b id="rvTo"></b><p id="rvMsg"></p><i id="rvSig"></i><small id="rvSong"></small></div><div class="env-f"></div><div class="env-fl"></div><div class="env-s">雪</div></div>
+    <div class="sub" id="rvHint">点一下信封，拆开看看</div>
+    <div class="rv-btns" id="rvBtns"><button class="btn pri" id="rvAgain">再寄一个给 TA</button><button class="btn" id="rvNew">也给别人寄一个</button></div>
+  </div>
+</div>
+
+<script>
+{
+/* ---------- content: shared defaults, then one preset per relationship; every line can be edited in the maker ---------- */
+const ITEMS=['rc','cp','tape','card','note'];
+const LITE_OFF=['rc','tape'];
+const BASE={rel:'all',fest:'',to:'你',from:'一位谦友',me:'0,0',ta:'1,1',off:[],
+track:`已揽收|寄件人 {from} 打包好了一份心意，重量：严重超重
+运输中|快件已到达「刚刚好」转运中心，时间刚刚好
+运输中|途经「像风一样」高速，司机说开得有点快
+运输中|在「天外来物」中转站过安检，确认不是外星人寄的
+运输中|沿途装进了今年所有想分享给你的瞬间，一个都没落下
+派送中|预计今天送达，路上不会有「意外」
+派送异常|收件地址只写了「方圆几里」，导航找不到你`,
+rc:`单曲循环《认真的雪》|×999
+听《演员》偷偷哭了|×3
+抢票失败（下次一定）|×7
+想把歌分享给你|×∞`,
+pay:`合计|无价
+实付|一起听一首
+找零|明年演唱会见`,
+cp:`演唱会同行券|抢到票就带你，抢不到就陪你看直播
+KTV 点歌券|他的歌，我唱你听，跑调不退
+emo 陪聊券|听完《演员》睡不着，随时找我`,
+songs:`认真的雪
+演员
+绅士
+丑八怪
+刚刚好
+天外来物
+其实
+你还要我怎样`,
+pickQ:'今晚，想听哪一首？',
+why:'这首歌我听了很多遍，每一遍，都想分享给你。',
+letter:`见字如面。
+今年冬天，想送你一场认真的雪。
+谢谢你这一年，听我说了很多没头没尾的话，也陪我听了很多反反复复的歌。
+有很多个普通的晚上，因为有你在，才没那么难熬。
+新的一年，愿你被好好爱着，愿你喜欢的歌，永远有人陪你听。`,
+note:'能认识你，真好。',
+c1:`听说，这场雪，他认认真真地下了二十年。
+有人把它听成了青春，有人听成了一个人的名字。
+而我，把今年的这一场，装进瓶子里，寄给了你。`,
+c2:`此刻，还有千千万万的人，和你听着同一首歌。
+谢谢那个人，写了那么多首歌，让我们难过的时候有地方躲，开心的时候有歌可唱。
+也谢谢你，让我想把每一首，都分享给你。`,
+wish:'愿你喜欢的歌，永远有人陪你听；愿你在乎的人，都在你身边。',
+fin:'这一年，承蒙关照。'};
+const C2HEAD=`此刻，还有千千万万的人，和你听着同一首歌。
+谢谢那个人，写了那么多首歌，让我们难过的时候有地方躲，开心的时候有歌可唱。
+`;
+const PRE={
+all:{n:'通用',d:'谁都能发'},
+fan:{n:'歌迷搭子',d:'一起抢票的人',from:'你的歌迷搭子',
+rc:`一起蹲点抢票|×12 次
+成功抢到|×1 次，够了
+演唱会喊哑嗓子|×2 场
+散场后在路边哼歌|×∞`,
+pay:`合计|无价
+实付|下一场还一起
+找零|一路平安到家`,
+cp:`演唱会同行券|下一场，我们还一起抢
+内场陪喊券|嗓子喊哑了也算我的
+散场陪走券|走去地铁站那段路，我陪你`,
+letter:`见字如面。
+今年最幸运的事，不是抢到了票，是抢到票的时候，身边有你。
+我们一起蹲过点，一起喊哑过嗓子，一起在散场的路上，把他的歌哼了一遍又一遍。
+谢谢你，让一个人的喜欢，变成了两个人的热闹。
+明年的每一场，我们都还要一起。`,
+note:'其实比起演唱会，我更开心的是，身边有个能一起疯的人。',
+c2:C2HEAD+'也谢谢你，在几万人的人海里，站在我旁边。',
+wish:'愿你新的一年，抢票都顺利，散场都有人陪你回家。'},
+friend:{n:'好朋友',d:'友情也要仪式感',from:'你的好朋友',
+rc:`找你吐槽|×999+
+一起干饭|×52 顿
+听《演员》偷偷哭了|×3
+想把歌分享给你|×∞`,
+pay:`合计|无价
+实付|一顿火锅
+找零|明年继续`,
+cp:`随叫随到券|凌晨三点也算
+请你吃饭券|地方你挑，我请
+emo 陪聊券|听完《演员》睡不着，随时找我`,
+letter:`见字如面。
+今年冬天，想送你一场认真的雪。
+谢谢你在我最狼狈的时候，没走。
+一起吐槽过的人，一起吃过的饭，一起听过的歌，我都记得。
+不管以后去哪儿，我们都要常联系。`,
+note:'其实我一直没说：有你这个朋友，是我很大的运气。',
+c2:C2HEAD+'也谢谢你，这一年，一直都在。',
+wish:'愿你新的一年，烦心事都过去，好消息都赶来。'},
+crush:{n:'喜欢的人',d:'还没说出口',from:'一个很在意你的人',
+rc:`想你的次数|×9999+
+偷偷点开你的朋友圈|×365
+单曲循环《其实》|×99
+想把歌分享给你|×∞`,
+pay:`合计|无价
+实付|一点点勇气
+找零|等你回复`,
+cp:`一起听歌券|耳机分你一只
+陪你看雪券|今年的第一场，一起
+晚安券|每天一句，不限次数`,
+letter:`见字如面。
+有些话不太会说，就借一场雪开个头吧。
+听他的歌的时候，总会想起你。
+你随口说过的话，我都记得；你喜欢的歌，我都偷偷存进了歌单。
+今年冬天，想认真一点，把这场雪，送给你。`,
+note:'其实我一直想问，你会不会也有一点点喜欢我。',
+c2:C2HEAD+'也谢谢你，让那些情歌，终于有了想唱给的人。',
+wish:'愿你被这个世界温柔以待，也愿你知道，有人在很认真地喜欢你。'},
+love:{n:'恋人',d:'已经在一起',from:'爱你的人',
+rc:`说过的晚安|×365
+吵架后和好|10 分钟内
+一起听《刚刚好》|×99
+想把歌分享给你|×∞`,
+pay:`合计|无价
+实付|一个拥抱
+找零|往后余生`,
+cp:`拥抱兑换券|随时随地，立即生效
+撒娇免罚券|今天你说什么都对
+演唱会陪看券|这辈子的每一场`,
+letter:`见字如面。
+和你在一起之后，他的情歌，好像都没那么苦了。
+我们吵过架，也总是很快和好；你记得我的口味，我记得你怕冷。
+谢谢你，把我普普通通的日子，过成了想珍藏的样子。
+往后的每一场雪，都想和你一起看。`,
+note:'其实我每天，都比昨天更喜欢你一点。',
+c2:C2HEAD+'也谢谢你，让那些情歌，终于有了唱给的人。',
+wish:'愿我们往后的每一个冬天，都有雪，都有你。'},
+ldr:{n:'异地',d:'隔着一段距离',from:'想你的人',
+track:BASE.track.replace('一份心意','一份想念').replace('收件地址只写了「方圆几里」，导航找不到你','收件地址在几百公里外，导航说还要很久'),
+rc:`打过的视频|×300+ 次
+攒下的车票|×12 张
+说过的晚安|×365
+想把歌分享给你|×∞`,
+pay:`合计|无价
+实付|一张去见你的车票
+找零|下次见面`,
+cp:`立刻视频券|想你的时候，马上接
+见面拥抱券|下次见面，先抱十秒
+演唱会同行券|这次，去你的城市看`,
+letter:`见字如面。
+我们隔着很远，但今晚，听的是同一首歌。
+你那边下雪了吗？我这边还没有，所以先寄一场给你。
+每天的晚安，是我最期待的消息。
+再等等，下次见面，我想抱你久一点。`,
+note:'其实每次挂掉视频，我都要发好久的呆。',
+c2:C2HEAD+'也谢谢你，让几百公里，变成了一首歌的距离。',
+wish:'愿我们之间的距离，都变成见面时的拥抱。'}};
+const ALT={
+note:[['能认识你，真好。','通用'],['谢谢你，真的。','通用'],['其实比起演唱会，我更开心的是，身边有个能一起疯的人。','搭子'],['其实我一直没说：有你这个朋友，是我很大的运气。','朋友'],['其实我一直想问，你会不会也有一点点喜欢我。','暗恋'],['其实我每天，都比昨天更喜欢你一点。','恋人'],['其实每次挂掉视频，我都要发好久的呆。','异地']],
+wish:[['愿你喜欢的歌，永远有人陪你听；愿你在乎的人，都在你身边。','通用'],['愿你每一个下雪的冬天，都不用一个人过。','通用'],['愿你新的一年，抢票都顺利，散场都有人陪你回家。','小众'],['愿你被这个世界温柔以待，也愿你知道，有人在很认真地喜欢你。','暗恋'],['愿我们之间的距离，都变成见面时的拥抱。','异地']],
+fin:[['这一年，承蒙关照。','小众'],['明年，也请多多关照。','通用'],['下一场雪，我们一起看。','通用'],['这一年，谢谢有你。','通用']],
+letter:Object.keys(PRE).map(k=>[PRE[k].letter||BASE.letter,PRE[k].n])};
+const COL=[{coat:'#d43c33',hat:'#2f7a63',band:'#24614e',scarf:'#f2b544',n:'红'},{coat:'#2f7a63',hat:'#d43c33',band:'#a92a23',scarf:'#fffdf8',n:'绿'},{coat:'#f2b544',hat:'#3c5ba8',band:'#2d4787',scarf:'#d43c33',n:'黄'},{coat:'#3c5ba8',hat:'#f2b544',band:'#cf952c',scarf:'#fffdf8',n:'蓝'}];
+const FEST={xmas:{greet:'圣诞快乐',card:'圣诞快乐'},ny:{greet:'新年快乐',card:'新年快乐'}};
+
+/* ---------- helpers ---------- */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const DPR=Math.min(window.devicePixelRatio||1,2);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let seed=1717;
+const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const lines=s=>String(s??'').split('\n').map(x=>x.trim()).filter(Boolean);
+const pairs=s=>lines(s).map(x=>{const i=x.search(/[|｜]/);return i<0?[x,'']:[x.slice(0,i).trim(),x.slice(i+1).trim()]});
+const pad2=n=>String(n).padStart(2,'0');
+const NOW=new Date();
+const WK='日一二三四五六';
+const WINTER=NOW.getMonth()<2?NOW.getFullYear()-1:NOW.getFullYear();
+const ymd=d=>d.getFullYear()+'.'+pad2(d.getMonth()+1)+'.'+pad2(d.getDate());
+function toast(t,ms){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),ms||2000)}
+function vib(ms){try{if(navigator.vibrate)navigator.vibrate(ms)}catch(e){}}
+function enc(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function dec(s){try{return JSON.parse(decodeURIComponent(escape(atob(String(s).replace(/-/g,'+').replace(/_/g,'/')))))}catch(e){return null}}
+const HS=location.hash+'&'+location.search.slice(1);
+const hp=k=>{const m=HS.match(new RegExp('[#&?]'+k+'=([^&]+)'));return m?m[1]:null};
+function clean(o){if(!o||typeof o!=='object')return null;const r={};for(const k in BASE){if(!(k in o))continue;if(k==='off'){if(Array.isArray(o.off))r.off=o.off.filter(x=>ITEMS.includes(x))}else r[k]=String(o[k]).slice(0,1500)}return r}
+function resolve(o){o=o||{};const rel=PRE[o.rel]?o.rel:'all';return Object.assign({},BASE,PRE[rel],o,{rel})}
+const got=clean(dec(hp('d')));
+const RP=dec(hp('r'));
+let isSample=!got;
+const startRel=PRE[hp('t')]?hp('t'):'all';
+let D=resolve(got||{rel:startRel});
+if(isSample&&hp('v')==='lite')D.off=LITE_OFF.slice();
+function brk(t,max){t=String(t);const L=[...t].length;max=max||14;if(L<=max-1)return t;const parts=t.match(/[^，。！？；、,!?]+[，。！？；、,!?]*/g)||[t],n=Math.ceil(L/max),lim=Math.min(max,L/n*1.25);const out=[];let c='';for(const p of parts){if(c&&[...c].length+[...p].length>lim){out.push(c);c=p}else c+=p}if(c)out.push(c);return out.join('\n')}
+const fill=s=>String(s??'').replace(/\{to\}/g,D.to).replace(/\{from\}/g,D.from);
+const figOf=s=>{const a=String(s||'0,0').split(',').map(n=>parseInt(n,10)||0);return{h:clamp(a[0],0,1),c:clamp(a[1]||0,0,3)}};
+const festKey=()=>D.fest==='xmas'||D.fest==='ny'?D.fest:(NOW.getMonth()===11&&NOW.getDate()<=25?'xmas':'ny');
+const enabled=k=>!(D.off||[]).includes(k);
+
+/* ---------- sound: an original music-box tune and every effect, all made live ---------- */
+let AC=null,MUS=null,SFX=null,NB=null,musicOn=false,bgmT=null,nT=0,stp=0,mode='box';
+function au(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();const out=AC.createGain();out.gain.value=.9;const comp=AC.createDynamicsCompressor();comp.threshold.value=-10;comp.ratio.value=4;out.connect(comp);comp.connect(AC.destination);const dl=AC.createDelay(1);dl.delayTime.value=.27;const fb=AC.createGain();fb.gain.value=.3;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2400;dl.connect(lp);lp.connect(fb);fb.connect(dl);lp.connect(out);MUS=AC.createGain();MUS.gain.value=0;MUS.connect(out);MUS.connect(dl);SFX=AC.createGain();SFX.gain.value=.8;SFX.connect(out)}catch(e){AC=null}}if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});return AC}
+const mtof=m=>440*Math.pow(2,(m-69)/12);
+function bell(m,t,v,d,bus){const f=mtof(m),o=AC.createOscillator(),o2=AC.createOscillator(),g=AC.createGain(),g2=AC.createGain();o.type='sine';o2.type='sine';o.frequency.value=f;o2.frequency.value=f*3.01;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+d);g2.gain.setValueAtTime(0,t);g2.gain.linearRampToValueAtTime(v*.3,t+.003);g2.gain.exponentialRampToValueAtTime(.0001,t+.35);o.connect(g);o2.connect(g2);g.connect(bus||MUS);g2.connect(bus||MUS);o.start(t);o2.start(t);o.stop(t+d+.05);o2.stop(t+.4)}
+function pad(ms,t,d,v){ms.forEach(m=>{const o=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain();o.type='triangle';o.frequency.value=mtof(m);f.type='lowpass';f.frequency.value=1300;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+d*.4);g.gain.linearRampToValueAtTime(0,t+d+.8);o.connect(f);f.connect(g);g.connect(MUS);o.start(t);o.stop(t+d+.9)})}
+const CH=[[48,55,60,64],[47,55,59,62],[45,52,57,60],[43,52,55,59],[41,53,57,60],[40,52,55,60],[38,50,53,57],[43,50,55,59],[48,55,60,64],[47,55,59,62],[45,52,57,60],[43,52,55,59],[41,53,57,60],[40,52,55,60],[43,50,55,59],[48,55,60,64]];
+const MEL=[[72,0,76,0,79,0,0,77],[76,0,0,74,74,0,71,0],[72,0,76,0,81,0,0,79],[79,0,0,0,76,0,0,0],[77,0,76,0,74,0,72,0],[74,0,76,0,79,0,0,0],[77,0,0,76,74,0,72,0],[74,0,0,0,0,0,0,0],[72,0,76,0,79,0,84,0],[83,0,0,79,79,0,0,0],[81,0,79,0,76,0,79,0],[79,0,0,0,0,0,76,77],[77,0,81,0,84,0,0,81],[79,0,0,76,76,0,72,0],[74,0,0,77,76,0,74,0],[72,0,0,0,0,0,0,0]];
+const ARP=[0,1,2,3,2,1,2,3];
+function sched(){if(!AC)return;const cl=mode==='climax',e=60/(cl?64:78)/2;while(nT<AC.currentTime+.3){const bar=(stp>>3)%16,i=stp&7,ch=CH[bar],m=MEL[bar][i];bell(ch[ARP[i]]+12,nT,i===0?.05:.032,1.5);if(i===0)bell(ch[0],nT,.05,2.4);if(m)bell(cl?m-12:m,nT,cl?.09:.075,cl?2.8:2);if(cl&&i===0)pad(ch.slice(1).map(x=>x+12),nT,e*8,.02);nT+=e;stp++}}
+function musicStart(){if(!au()||musicOn)return;musicOn=true;nT=AC.currentTime+.08;clearInterval(bgmT);bgmT=setInterval(sched,90);const g=MUS.gain;g.cancelScheduledValues(AC.currentTime);g.setValueAtTime(g.value,AC.currentTime);g.linearRampToValueAtTime(.55,AC.currentTime+1.2);const b=$('mus');b.hidden=false;b.classList.remove('off');b.classList.add('spin')}
+function musicStop(){musicOn=false;clearInterval(bgmT);if(AC){const g=MUS.gain;g.cancelScheduledValues(AC.currentTime);g.setValueAtTime(g.value,AC.currentTime);g.linearRampToValueAtTime(0,AC.currentTime+.4)}const b=$('mus');b.classList.add('off');b.classList.remove('spin')}
+$('mus').onclick=()=>musicOn?musicStop():musicStart();
+document.addEventListener('visibilitychange',()=>{if(!AC)return;if(document.hidden)AC.suspend().catch(()=>{});else AC.resume().catch(()=>{})});
+function nz(t,d,o){o=o||{};if(!NB){NB=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const c=NB.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1}const s=AC.createBufferSource();s.buffer=NB;s.loop=true;const f=AC.createBiquadFilter();f.type=o.type||'bandpass';f.frequency.setValueAtTime(o.f||1200,t);if(o.to)f.frequency.exponentialRampToValueAtTime(o.to,t+d);f.Q.value=o.q||1;const g=AC.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(o.v||.2,t+(o.a||.005));g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(f);f.connect(g);g.connect(SFX);s.start(t,Math.random()*.5);s.stop(t+d+.05)}
+function tn(f0,t,d,o){o=o||{};const os=AC.createOscillator(),g=AC.createGain();os.type=o.type||'sine';os.frequency.setValueAtTime(f0,t);if(o.to)os.frequency.exponentialRampToValueAtTime(o.to,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(o.v||.2,t+(o.a||.005));g.gain.exponentialRampToValueAtTime(.0001,t+d);os.connect(g);g.connect(SFX);os.start(t);os.stop(t+d+.05)}
+const SND={
+ding:t=>{bell(88,t,.09,1.2,SFX);bell(93,t+.1,.07,1.4,SFX)},
+type:t=>nz(t,.02,{f:2600,q:2,v:.03}),
+tick:t=>nz(t,.025,{f:4200,q:3,v:.05}),
+stamp:t=>{tn(140,t,.3,{to:45,v:.6});nz(t,.12,{type:'lowpass',f:900,v:.35})},
+cut:t=>nz(t,.09,{f:2800,q:1.2,v:.09,to:4200}),
+crinkle:t=>{for(let i=0;i<9;i++)nz(t+i*.035+Math.random()*.02,.05,{f:2000+Math.random()*3000,q:2,v:.06})},
+pop:t=>{tn(700,t,.14,{to:220,v:.25});nz(t,.04,{f:1800,v:.06})},
+cork:t=>{tn(320,t,.13,{to:950,v:.35,type:'triangle'});nz(t,.08,{f:3000,v:.08})},
+print:t=>{for(let i=0;i<6;i++)nz(t+i*.03,.022,{f:1600,q:5,v:.07})},
+rip:t=>nz(t,.32,{f:1400,q:.8,v:.16,to:5200,a:.02}),
+flip:t=>nz(t,.28,{f:700,q:.6,v:.12,to:2600,a:.04}),
+chime:t=>[84,88,91,96].forEach((m,i)=>bell(m,t+i*.085,.07,1.6,SFX)),
+found:t=>[79,84,88,91,96].forEach((m,i)=>bell(m,t+i*.07,.08,1.8,SFX)),
+meow:t=>{tn(620,t,.3,{type:'triangle',to:980,v:.07,a:.04});tn(980,t+.18,.25,{type:'triangle',to:560,v:.05})},
+whoosh:t=>nz(t,1.8,{f:260,q:.5,v:.22,to:3600,a:.6}),
+click:t=>{nz(t,.03,{f:3000,q:4,v:.12});tn(1800,t,.04,{v:.05})},
+coin:t=>{bell(96,t,.06,.6,SFX);bell(100,t+.07,.05,.8,SFX)},
+swoosh:t=>nz(t,.35,{f:900,q:.7,v:.1,to:3000,a:.05}),
+ping:t=>bell(86,t,.035,.5,SFX)};
+function sfx(k){try{if(!au()||!SND[k])return;SND[k](AC.currentTime+.01)}catch(e){}}
+function pingLv(lv){try{if(!AC)return;bell(74+Math.round(lv*14),AC.currentTime+.01,.03+lv*.03,.5,SFX)}catch(e){}}
+
+/* ---------- background snow ---------- */
+const SN=$('snow'),sg=SN.getContext('2d');let FL=[];
+function flake(any){return{x:Math.random()*SN.width,y:any?Math.random()*SN.height:-8*DPR,r:(Math.random()*1.8+.7)*DPR,v:(Math.random()*.45+.3)*DPR,w:Math.random()*6.3,s:Math.random()*.015+.006}}
+function snowSize(){SN.width=innerWidth*DPR;SN.height=innerHeight*DPR;FL=Array.from({length:Math.round(clamp(innerWidth/6,40,110))},()=>flake(true))}
+function snowTick(){sg.clearRect(0,0,SN.width,SN.height);sg.fillStyle=document.body.classList.contains('dark')?'rgba(255,255,255,.85)':'rgba(140,162,196,.45)';sg.beginPath();for(const f of FL){if(!still){f.y+=f.v;f.w+=f.s;f.x+=Math.sin(f.w)*.3*DPR}if(f.y>SN.height+6)Object.assign(f,flake(false));sg.moveTo(f.x+f.r,f.y);sg.arc(f.x,f.y,f.r,0,6.283)}sg.fill();if(!still)requestAnimationFrame(snowTick)}
+addEventListener('resize',()=>{snowSize();if(still)snowTick()});
+
+/* ---------- scenes ---------- */
+const ORDER=['sNotif','sTrack','sSeek','sSign','sBox','sHub','sJar','sEnd'];
+const ENTER={};let cur=null;
+$('dots').innerHTML=ORDER.map(()=>'<i></i>').join('');
+function go(id){if(cur&&cur!==id)$(cur).classList.remove('on');cur=id;$(id).classList.add('on');document.body.classList.toggle('dark',id==='sSeek'||id==='sEnd');const n=ORDER.indexOf(id);[...$('dots').children].forEach((d,i)=>d.classList.toggle('on',i===n));if(ENTER[id])ENTER[id]()}
+
+/* ---------- drawings ---------- */
+function fig(o,pose){const C=COL[o.c]||COL[0],H='#3a2a24',SK='#ffe2cc',I='#26222b';let s='<ellipse cx="0" cy="0" rx="24" ry="5" fill="rgba(20,20,40,.18)"/>';
+s+=`<rect x="-15" y="-15" width="12" height="14" rx="5" fill="${I}"/><rect x="3" y="-15" width="12" height="14" rx="5" fill="${I}"/>`;
+if(o.h===1)s+=`<path d="M-23 -92Q-29 -62 -19 -54H19Q29 -62 23 -92Z" fill="${H}"/>`;
+const arm=(d,x,y)=>`<path d="${d}" stroke="${C.coat}" stroke-width="10" stroke-linecap="round" fill="none"/><path d="${d}" stroke="rgba(0,0,0,.1)" stroke-width="10" stroke-linecap="round" fill="none" opacity=".4"/><circle cx="${x}" cy="${y}" r="5.5" fill="${C.hat}"/>`;
+s+=arm('M-20 -52Q-31 -40 -28 -26',-28,-24);
+if(pose==='wave')s+=arm('M20 -54Q34 -64 36 -82',36,-85);
+else if(pose==='torch')s+=`<path d="M54 -46L104 -70V-22Z" fill="#ffe9a8" opacity=".3"/>`+arm('M20 -52Q32 -48 40 -45',41,-45)+`<rect x="42" y="-50" width="14" height="9" rx="2" fill="#f2b544" stroke="${I}" stroke-width="1.5"/>`;
+else s+=arm('M20 -52Q31 -40 28 -26',28,-24);
+s+=`<path d="M-26 -14C-30 -40 -24 -64 0 -66C24 -64 30 -40 26 -14C25 -9 21 -8 16 -8H-16C-21 -8 -25 -9 -26 -14Z" fill="${C.coat}"/><path d="M8 -65C24 -62 30 -40 26 -14C25 -9 21 -8 16 -8H8Z" fill="rgba(0,0,0,.12)"/><path d="M0 -60V-12" stroke="rgba(0,0,0,.18)" stroke-width="1.5"/><circle cx="-5" cy="-44" r="1.8" fill="rgba(0,0,0,.25)"/><circle cx="-5" cy="-32" r="1.8" fill="rgba(0,0,0,.25)"/>`;
+s+=`<path d="M-17 -66Q0 -58 17 -66V-58Q0 -50 -17 -58Z" fill="${C.scarf}"/><path d="M7 -60l6 20-8 1z" fill="${C.scarf}"/>`;
+s+=`<circle cx="0" cy="-86" r="22" fill="${SK}"/><path d="M13 -104A22 22 0 0 1 13 -68A27 27 0 0 0 13 -104Z" fill="rgba(0,0,0,.05)"/>`;
+s+=o.h===1?`<path d="M-22 -90Q-21 -104 0 -105Q21 -104 22 -90Q12 -97 2 -94Q-10 -98 -22 -90Z" fill="${H}"/>`:`<path d="M-22 -90Q-22 -106 0 -106Q22 -106 22 -90Q16 -96 8 -94Q-2 -99 -10 -94Q-17 -96 -22 -90Z" fill="${H}"/>`;
+s+=`<path d="M-23 -94Q-24 -120 0 -121Q24 -120 23 -94Z" fill="${C.hat}"/><path d="M8 -119Q23 -114 23 -94H10Z" fill="rgba(0,0,0,.12)"/><rect x="-25" y="-99" width="50" height="10" rx="5" fill="${C.band}"/><circle cx="0" cy="-123" r="7" fill="#fffdf8"/>`;
+s+=`<ellipse class="eye" cx="-8" cy="-84" rx="2.4" ry="3" fill="${I}"/><ellipse class="eye" cx="8" cy="-84" rx="2.4" ry="3" fill="${I}"/><ellipse cx="-13" cy="-77" rx="4" ry="2.4" fill="#f3a29a" opacity=".75"/><ellipse cx="13" cy="-77" rx="4" ry="2.4" fill="#f3a29a" opacity=".75"/><path class="mo-n" d="M-4 -76Q0 -72 4 -76" stroke="${I}" stroke-width="1.8" fill="none" stroke-linecap="round"/><ellipse class="mo-o" display="none" cx="0" cy="-74" rx="2.6" ry="3.2" fill="${I}"/>`;
+return s}
+function figSVG(o,pose,w,h){return `<svg viewBox="-46 -134 92 142" width="${w||78}" height="${h||96}" aria-hidden="true">${fig(o,pose)}</svg>`}
+const JBODY='M64 78H136Q150 78 156 92Q170 106 170 132V232Q170 254 148 254H52Q30 254 30 232V132Q30 106 44 92Q50 78 64 78Z';
+function jarSVG(p){seed=4242;let fl='';for(let i=0;i<22;i++){const x=40+rnd()*120,y=100+rnd()*108,r=(1+rnd()*2.2).toFixed(1);fl+=`<circle class="jf" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="#fff" style="animation-delay:-${(rnd()*5).toFixed(2)}s"/>`}
+return `<svg viewBox="0 0 200 270" aria-hidden="true"><defs><linearGradient id="${p}jg" x1="0" x2="1"><stop offset="0" stop-color="#d6e8f7" stop-opacity=".75"/><stop offset=".45" stop-color="#f4faff" stop-opacity=".25"/><stop offset="1" stop-color="#a9c2de" stop-opacity=".7"/></linearGradient><clipPath id="${p}jc"><path d="${JBODY}"/></clipPath><pattern id="${p}gg" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#fffdf8"/><rect width="6" height="12" fill="#d43c33" opacity=".5"/><rect width="12" height="6" fill="#d43c33" opacity=".5"/></pattern><linearGradient id="${p}lm" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#e7eaef"/><stop offset="1" stop-color="#9aa3b1"/></linearGradient></defs>
+<ellipse cx="100" cy="258" rx="74" ry="9" fill="rgba(40,30,20,.22)"/><path d="${JBODY}" fill="#e9f3fb"/>
+<g clip-path="url(#${p}jc)"><path d="M28 214Q62 196 100 204T172 206V260H28Z" fill="#fff"/><path d="M28 222Q70 212 112 220T172 218" stroke="#dbe6f3" stroke-width="3" fill="none"/>${fl}</g>
+<path d="${JBODY}" fill="url(#${p}jg)" stroke="#26222b" stroke-width="3"/><path d="M48 116Q40 170 48 226" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none" opacity=".7"/><path d="M60 102Q56 110 56 120" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none" opacity=".7"/>
+<g transform="rotate(-3 100 160)"><rect x="54" y="136" width="92" height="54" rx="4" fill="#fffdf8" stroke="#26222b" stroke-width="2"/><rect x="54" y="136" width="92" height="9" rx="2" fill="#d43c33"/><text x="100" y="167" text-anchor="middle" font-family="LXGW WenKai,Kaiti SC,serif" font-weight="700" font-size="15.5" fill="#26222b">一场认真的雪</text><text x="100" y="182" text-anchor="middle" font-family="LXGW WenKai,serif" font-size="9" fill="#d43c33">SINCE 2006 · 易碎</text></g>
+<rect x="58" y="62" width="84" height="18" rx="6" fill="url(#${p}jg)" stroke="#26222b" stroke-width="3"/>
+<g id="${p}lid"><rect x="52" y="40" width="96" height="26" rx="7" fill="url(#${p}lm)" stroke="#26222b" stroke-width="3"/><path d="M40 48Q100 28 160 48L166 72Q154 80 144 72Q134 80 122 72Q112 80 100 73Q88 80 78 72Q66 80 56 72Q46 80 34 72Z" fill="url(#${p}gg)" stroke="#26222b" stroke-width="2.5" stroke-linejoin="round"/><path d="M38 66Q100 80 162 66" stroke="#9c6f3f" stroke-width="3.2" fill="none" stroke-linecap="round"/><path d="M100 72q-16-14-20-2q4 8 20 2q16 6 20-2q-4-12-20 2" stroke="#9c6f3f" stroke-width="3" fill="none"/><path d="M100 72l-8 18M100 72l8 18" stroke="#9c6f3f" stroke-width="3" stroke-linecap="round"/><path d="M150 70Q160 84 158 98" stroke="#9c6f3f" stroke-width="1.6" fill="none"/><g transform="rotate(12 166 110)"><rect x="144" y="98" width="48" height="24" rx="4" fill="#f2b544" stroke="#26222b" stroke-width="2"/><circle cx="150" cy="110" r="2" fill="#26222b"/><text x="171" y="114" text-anchor="middle" font-family="LXGW WenKai,serif" font-size="10" fill="#26222b">${WINTER} 冬</text></g></g></svg>`}
+function jarOpen(){seed=91;let sp='';for(let i=0;i<26;i++){const a=-Math.PI/2+(rnd()-.5)*1.6,d=20+rnd()*90;sp+=`<circle cx="${(100+Math.cos(a)*d*.8).toFixed(1)}" cy="${(70+Math.sin(a)*d).toFixed(1)}" r="${(1.5+rnd()*3).toFixed(1)}" fill="#fff" opacity="${(.5+rnd()*.5).toFixed(2)}"/>`}return `<path d="${JBODY}" fill="#e9f3fb" stroke="#26222b" stroke-width="4"/><path d="M34 214Q62 198 100 205T166 207V232Q166 250 148 250H52Q34 250 34 232Z" fill="#fff"/><rect x="58" y="62" width="84" height="18" rx="6" fill="#e9f3fb" stroke="#26222b" stroke-width="4"/><g transform="rotate(-3 100 160)"><rect x="54" y="136" width="92" height="54" rx="4" fill="#fffdf8" stroke="#26222b" stroke-width="3"/><rect x="54" y="136" width="92" height="9" fill="#d43c33"/><path d="M66 160h68M66 172h50" stroke="#26222b" stroke-width="4" opacity=".55"/></g>${sp}`}
+function stampSVG(){let holes='';for(let x=0;x<=54;x+=6.75){holes+=`<circle cx="${x}" cy="0" r="2.4"/><circle cx="${x}" cy="66" r="2.4"/>`}for(let y=0;y<=66;y+=6.6){holes+=`<circle cx="0" cy="${y}" r="2.4"/><circle cx="54" cy="${y}" r="2.4"/>`}
+return `<svg viewBox="0 0 54 66" aria-hidden="true"><defs><mask id="pfm"><rect width="54" height="66" fill="#fff"/><g fill="#000">${holes}</g></mask></defs><g mask="url(#pfm)"><rect width="54" height="66" fill="#f4ecdf"/><rect x="4" y="4" width="46" height="58" fill="#d43c33"/><g stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M27 14v24M15 26h24M18.5 17.5l17 17M35.5 17.5l-17 17"/></g><text x="27" y="51" text-anchor="middle" font-size="8" fill="#fff" font-family="LXGW WenKai,serif">小雪橇</text><text x="27" y="59" text-anchor="middle" font-size="6.5" fill="#fff">1.20</text></g></svg>`}
+function postmark(){const ds=ymd(new Date());return `<svg viewBox="0 0 120 120" aria-hidden="true"><defs><path id="pmc" d="M60 60m-41 0a41 41 0 1 1 82 0a41 41 0 1 1-82 0"/></defs><g fill="none" stroke="#3b3550" stroke-width="2.4" opacity=".75"><circle cx="60" cy="60" r="51"/><circle cx="60" cy="60" r="31"/><path d="M-30 44q10-6 20 0t20 0M-30 60q10-6 20 0t20 0M-30 76q10-6 20 0t20 0"/></g><text font-size="9.5" fill="#3b3550" opacity=".85" font-family="LXGW WenKai,serif" letter-spacing="1"><textPath href="#pmc" xlink:href="#pmc" startOffset="3%">小雪橇邮局 · ${esc(ds)} · 寄自 ${esc(String(D.from).slice(0,5))}</textPath></text><text x="60" y="57" text-anchor="middle" font-size="12" fill="#3b3550" opacity=".85" font-family="LXGW WenKai,serif">${esc(ds.slice(5))}</text><text x="60" y="73" text-anchor="middle" font-size="12" fill="#3b3550" opacity=".85">17:17</text></svg>`}
+function cardFront(){const me=figOf(D.me),ta=figOf(D.ta);seed=777;let st='',sn='';for(let i=0;i<34;i++)st+=`<circle cx="${(rnd()*200).toFixed(1)}" cy="${(rnd()*170).toFixed(1)}" r="${(rnd()*.9+.3).toFixed(2)}" fill="#fff" opacity="${(.4+rnd()*.6).toFixed(2)}"/>`;for(let i=0;i<46;i++)sn+=`<circle cx="${(rnd()*200).toFixed(1)}" cy="${(rnd()*290).toFixed(1)}" r="${(rnd()*1.6+.6).toFixed(2)}" fill="#fff" opacity=".85"/>`;
+return `<svg viewBox="0 0 200 290" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="pcs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16214a"/><stop offset="1" stop-color="#3d528e"/></linearGradient><radialGradient id="pcl"><stop offset="0" stop-color="#ffe6a8" stop-opacity=".85"/><stop offset="1" stop-color="#ffe6a8" stop-opacity="0"/></radialGradient></defs><rect width="200" height="290" fill="url(#pcs)"/>${st}<circle cx="160" cy="40" r="13" fill="#fff6dc"/><circle cx="166" cy="36" r="11.5" fill="#1a2650"/>
+<path d="M0 196Q50 176 100 188T200 180V290H0Z" fill="#c9d6ec"/><path d="M0 214Q60 200 120 210T200 206V290H0Z" fill="#e8eef8"/>
+<circle cx="146" cy="120" r="60" fill="url(#pcl)"/><rect x="144" y="112" width="4" height="118" fill="#2a2f45"/><path d="M136 112h20l-4-12h-12z" fill="#2a2f45"/><rect x="141" y="112" width="10" height="5" fill="#fff3c4"/>
+<g transform="translate(94 252) scale(.6)">${fig(me,'stand')}</g><g transform="translate(126 252) scale(.6)">${fig(ta,'stand')}</g>${sn}
+<text x="100" y="64" text-anchor="middle" font-family="LXGW WenKai,Kaiti SC,serif" font-weight="700" font-size="27" fill="#fff6dc">${FEST[festKey()].card}</text><text x="100" y="84" text-anchor="middle" font-family="LXGW WenKai,serif" font-size="11" fill="#c9d6ec">${WINTER} · 冬</text></svg>`}
+function journalArt(){const me=figOf(D.me),ta=figOf(D.ta);seed=31;let sn='',bl='';for(let i=0;i<40;i++)sn+=`<circle cx="${(rnd()*300).toFixed(1)}" cy="${(rnd()*170).toFixed(1)}" r="${(rnd()*1.5+.5).toFixed(2)}" fill="#fff" opacity="${(.5+rnd()*.5).toFixed(2)}"/>`;for(let i=0;i<11;i++){const x=12+i*27.6,y=24+Math.sin(i/10*Math.PI)*12;bl+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.6" fill="${['#ffd790','#ff8a7e','#8fd3b6'][i%3]}"/>`}
+return `<svg viewBox="0 0 300 170" aria-hidden="true"><defs><linearGradient id="jrs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16214a"/><stop offset="1" stop-color="#34497f"/></linearGradient></defs><rect width="300" height="170" fill="url(#jrs)"/>${sn}<path d="M0 18Q150 48 300 18" stroke="#0b0f1f" stroke-width="1.4" fill="none"/>${bl}<path d="M0 138Q80 126 150 134T300 130V170H0Z" fill="#e6edf8"/><g transform="translate(118 50) scale(.42)">${jarOpen()}</g><g transform="translate(78 156) scale(.52)">${fig(me,'wave')}</g><g transform="translate(222 156) scale(.52)">${fig(ta,'stand')}</g></svg>`}
+function crinkle(){seed=55;const cols=['#e6c896','#d9b47a','#f2e2c2','#c99a5e','#e9d3a8'];let p='';for(let i=0;i<36;i++){const x=rnd()*140,y=rnd()*140,len=16+rnd()*26,a=rnd()*Math.PI,c=i%11===0?'#d43c33':i%13===0?'#2f7a63':cols[Math.floor(rnd()*5)],dx=Math.cos(a)*len,dy=Math.sin(a)*len;p+=`<path d='M${x.toFixed(1)} ${y.toFixed(1)}Q${(x+dx/2+Math.sin(a)*8).toFixed(1)} ${(y+dy/2-Math.cos(a)*8).toFixed(1)} ${(x+dx).toFixed(1)} ${(y+dy).toFixed(1)}' stroke='${c}' stroke-width='3.4' fill='none' stroke-linecap='round'/>`}return 'url("data:image/svg+xml,'+encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'>${p}</svg>`)+'")'}
+
+/* the night estate for the search, drawn in a 390×844 box that is cropped to fill the screen */
+const SPOTS={A:{ta:[116,742,.62],dx:46,head:[124,684],me:[240,754],flip:1},B:{ta:[290,748,.62],dx:-50,head:[279,690],me:[172,756],flip:0},C:{ta:[268,652,.56],dx:40,head:[279,603],me:[238,742],flip:0}};
+const DECOY={cat:{p:[60,492],r:40,t:'喵？',s:'meow'},scal:{p:[152,574],r:40,t:'要票吗？内场的。'},bench:{p:[185,734],r:44,t:'（只有一只手套）'},small:{p:[34,764],r:38,t:'我还小，什么都不知道。'},win:{p:[343,427],r:30,t:'（在单曲循环《认真的雪》）'},A:{p:[92,650],r:58,t:'不是我，我只是个雪人。'},B:{p:[318,650],r:62,t:'我只负责发光。'},C:{p:[228,592],r:52,t:'别看了，不在柜子里。'}};
+function snowman(x,y,s,small){return `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="0" rx="46" ry="8" fill="#93a5c8" opacity=".55"/><circle cx="0" cy="-38" r="38" fill="url(#tsn)"/><circle cx="0" cy="-94" r="27" fill="url(#tsn)"/><circle cx="0" cy="-138" r="20" fill="url(#tsn)"/><path d="M-24 -98L-52 -118M-44 -112L-50 -126M24 -98L52 -114M44 -110L54 -102" stroke="#5a4031" stroke-width="3.5" stroke-linecap="round" fill="none"/><path d="M-20 -118Q0 -110 20 -118V-110Q0 -102 -20 -110Z" fill="${small?'#2f7a63':'#d43c33'}"/><path d="M8 -112l5 22-8 1z" fill="${small?'#2f7a63':'#d43c33'}"/><circle cx="-7" cy="-142" r="2.6" fill="#26222b"/><circle cx="7" cy="-142" r="2.6" fill="#26222b"/><path d="M0 -136L19 -132L0 -129Z" fill="#f08a2c"/><circle cx="0" cy="-98" r="2.6" fill="#26222b"/><circle cx="0" cy="-86" r="2.6" fill="#26222b"/>${small?'':'<rect x="-15" y="-172" width="30" height="20" rx="2" fill="#26222b"/><rect x="-21" y="-155" width="42" height="5" rx="2" fill="#26222b"/><rect x="-15" y="-160" width="30" height="4" fill="#d43c33"/>'}</g>`}
+function tree(x,y){let lt='';[[-30,-34],[0,-30],[30,-38],[-22,-82],[18,-86],[-10,-122],[12,-120],[-44,-26],[44,-28],[0,-62],[-34,-70],[30,-74]].forEach((p,i)=>{lt+=`<circle class="tw" cx="${p[0]}" cy="${p[1]}" r="3.2" fill="${['#ffd790','#ff6b5e','#ffffff'][i%3]}" style="animation-delay:-${(i*.37).toFixed(2)}s"/>`});
+return `<g transform="translate(${x} ${y})"><ellipse cx="0" cy="0" rx="60" ry="8" fill="#93a5c8" opacity=".55"/><rect x="-8" y="-22" width="16" height="22" fill="#5b4030"/><path d="M-64 -20Q0 -36 64 -20L0 -92Z" fill="#2a6d58"/><path d="M0 -92L64 -20Q34 -28 0 -30Z" fill="#225a49"/><path d="M-50 -72Q0 -86 50 -72L0 -136Z" fill="#2f7a63"/><path d="M0 -136L50 -72Q26 -80 0 -82Z" fill="#276a55"/><path d="M-36 -116Q0 -128 36 -116L0 -172Z" fill="#348669"/><path d="M0 -172L36 -116Q18 -122 0 -124Z" fill="#2b7159"/><g stroke="#eef3fa" stroke-width="4.5" fill="none" stroke-linecap="round"><path d="M-62 -21Q-40 -29 -20 -25Q0 -33 20 -27Q40 -33 62 -21"/><path d="M-48 -73Q-26 -82 0 -79Q26 -84 48 -73"/><path d="M-34 -117Q0 -127 34 -117"/></g>${lt}<path d="M0 -190l4.5 9 10 1.5-7 7 1.7 10-9.2-4.8-9.2 4.8 1.7-10-7-7 10-1.5z" fill="#f2b544"/><rect x="18" y="-18" width="24" height="18" fill="#d43c33"/><rect x="28" y="-18" width="4" height="18" fill="#f2b544"/><rect x="-48" y="-14" width="20" height="14" fill="#3c5ba8"/><rect x="-40" y="-14" width="4" height="14" fill="#fffdf8"/></g>`}
+function lockers(x,y){let dr='';for(let c=0;c<3;c++)for(let r=0;r<4;r++){if(!c&&!r)continue;dr+=`<rect x="${-44+c*30}" y="${-94+r*23}" width="27" height="20" rx="1.5" fill="#a9b4c9" stroke="#6f7b95" stroke-width="1"/><circle cx="${-22+c*30}" cy="${-84+r*23}" r="1.4" fill="#6f7b95"/>`}
+return `<g transform="translate(${x} ${y})"><ellipse cx="0" cy="0" rx="56" ry="6" fill="#93a5c8" opacity=".5"/><rect x="-48" y="-112" width="96" height="112" rx="4" fill="#8f9bb3"/><rect x="18" y="-112" width="30" height="112" fill="#7a86a0"/><rect x="-48" y="-112" width="96" height="13" rx="3" fill="#d43c33"/><text x="0" y="-102" text-anchor="middle" font-size="8" fill="#fff" font-weight="700">快递柜</text>${dr}<rect x="-44" y="-94" width="27" height="20" rx="1.5" fill="#26304a"/><rect x="-41" y="-91" width="21" height="9" fill="#5fb3d9" opacity=".7"/><path d="M-50 -112Q-30 -122 -6 -116Q20 -124 50 -112Z" fill="#eef3fa"/></g>`}
+function lamp(x,y,h){return `<g transform="translate(${x} ${y})"><circle cx="0" cy="${-h}" r="60" fill="url(#tgl)"/><rect x="-2.5" y="${-h}" width="5" height="${h}" fill="#2a2f45"/><path d="M-12 ${-h}h24l-5-14h-14z" fill="#2a2f45"/><rect x="-7" y="${-h+1}" width="14" height="6" fill="#ffe6a8"/><path d="M-14 ${-h-14}q14-8 28 0" stroke="#eef3fa" stroke-width="3" fill="none" stroke-linecap="round"/></g>`}
+function prints(spot){const t=SPOTS[spot].ta,S=[196,866],E=[t[0],t[1]+4],C=[(S[0]+E[0])/2+40,(S[1]+E[1])/2+24];let p='';let k=0;for(let u=.05;u<.95;u+=.068){const x=(1-u)*(1-u)*S[0]+2*(1-u)*u*C[0]+u*u*E[0],y=(1-u)*(1-u)*S[1]+2*(1-u)*u*C[1]+u*u*E[1],tx=2*(1-u)*(C[0]-S[0])+2*u*(E[0]-C[0]),ty=2*(1-u)*(C[1]-S[1])+2*u*(E[1]-C[1]),a=Math.atan2(ty,tx),side=k++%2?5:-5,ox=-Math.sin(a)*side,oy=Math.cos(a)*side;p+=`<ellipse cx="${(x+ox).toFixed(1)}" cy="${(y+oy).toFixed(1)}" rx="3" ry="5.4" transform="rotate(${(a*180/Math.PI+90).toFixed(0)} ${(x+ox).toFixed(1)} ${(y+oy).toFixed(1)})" fill="#9aabcc" opacity=".85"/>`}return p}
+function townSVG(spot){seed=20261224;let st='',bd='';for(let i=0;i<46;i++)st+=`<circle cx="${(rnd()*390).toFixed(1)}" cy="${(rnd()*400).toFixed(1)}" r="${(rnd()*1.2+.4).toFixed(2)}" fill="#fff" opacity="${(.4+rnd()*.6).toFixed(2)}"/>`;
+[[0,300,70],[62,352,60],[118,284,84],[196,330,58],[248,250,72],[314,304,76]].forEach(([x,y,w],k)=>{bd+=`<rect x="${x}" y="${y}" width="${w}" height="${566-y}" fill="${k%2?'#1d2950':'#22305c'}"/><path d="M${x} ${y}h${w}v4q-${w/4} 6-${w/2} 0t-${w/2} 0z" fill="#e8eef8" opacity=".9"/>`;for(let yy=y+16;yy<548;yy+=26)for(let xx=x+9;xx<x+w-12;xx+=17){const lit=rnd()<.34;bd+=`<rect x="${xx}" y="${yy}" width="9" height="12" rx="1" fill="${lit?'#ffd790':'#2c3a68'}"${lit?` opacity="${(.7+rnd()*.3).toFixed(2)}"`:''}/>`}});
+const ta=figOf(D.ta),me=figOf(D.me),S=SPOTS[spot];
+const taG=`<g id="taG" style="--dx:${S.dx}px"><g id="taJ"><g transform="translate(${S.ta[0]} ${S.ta[1]}) scale(${S.ta[2]})">${fig(ta,'stand')}</g></g></g>`;
+const meG=`<g id="meG"><g transform="translate(${S.me[0]} ${S.me[1]}) scale(${S.flip?-.66:.66} .66)">${fig(me,'torch')}</g></g>`;
+return `<svg class="tsvg" viewBox="0 0 390 844" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="tsk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c1430"/><stop offset=".6" stop-color="#1b2a55"/><stop offset="1" stop-color="#2d4174"/></linearGradient><linearGradient id="tgd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e4ebf7"/><stop offset="1" stop-color="#bccae3"/></linearGradient><radialGradient id="tgl"><stop offset="0" stop-color="#ffd790" stop-opacity=".5"/><stop offset="1" stop-color="#ffd790" stop-opacity="0"/></radialGradient><radialGradient id="tsn" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#c9d5ea"/></radialGradient></defs>
+<rect width="390" height="844" fill="url(#tsk)"/>${st}<circle cx="318" cy="140" r="46" fill="#fff4d6" opacity=".08"/><circle cx="318" cy="140" r="24" fill="#fff4d6"/>${bd}
+<rect x="335" y="417" width="16" height="20" fill="#ffd790"/><circle cx="343" cy="427" r="4.2" fill="#3a2f2a"/><path d="M336.5 437q6.5-9 13 0z" fill="#3a2f2a"/><path d="M338.6 427a4.6 4.6 0 0 1 9 0" stroke="#d43c33" stroke-width="1.8" fill="none"/>
+<path d="M0 566Q96 552 196 562T390 556V844H0Z" fill="url(#tgd)"/>${prints(spot)}
+<rect x="0" y="524" width="124" height="44" fill="#3b3754"/><path d="M0 538H124M0 553H124M30 524V538M70 524V538M110 524V538M12 538V553M52 538V553M92 538V553" stroke="#2c2942" stroke-width="1.5"/><path d="M0 524Q30 516 62 522T124 520V528H0Z" fill="#eef3fa"/>
+<g id="catG" transform="translate(60 524)"><ellipse cx="0" cy="-12" rx="12" ry="13" fill="#1b1724"/><circle cx="0" cy="-29" r="9" fill="#1b1724"/><path d="M-8 -34L-6 -43L-2 -36ZM8 -34L6 -43L2 -36Z" fill="#1b1724"/><path d="M10 -4Q25 -2 22 -18" stroke="#1b1724" stroke-width="3.5" fill="none" stroke-linecap="round"/><g class="cateye"><ellipse cx="-3.5" cy="-30" rx="1.8" ry="2.4" fill="#ffe066"/><ellipse cx="3.5" cy="-30" rx="1.8" ry="2.4" fill="#ffe066"/></g></g>
+${lamp(128,650,180)}
+<g transform="translate(152 642)"><ellipse cx="0" cy="0" rx="20" ry="4" fill="#93a5c8" opacity=".45"/><path d="M-18 0Q-20 -40 -14 -56Q0 -64 14 -56Q20 -40 18 0Z" fill="#1a2036"/><path d="M-15 -56Q-16 -84 0 -86Q16 -84 15 -56Q8 -50 0 -50Q-8 -50 -15 -56Z" fill="#232a44"/><ellipse cx="0" cy="-66" rx="9" ry="8" fill="#0b0e1a"/><circle cx="-3.5" cy="-67" r="1.6" fill="#fff"/><circle cx="3.5" cy="-67" r="1.6" fill="#fff"/><path d="M12 -42L19 -32" stroke="#1a2036" stroke-width="6" stroke-linecap="round"/><rect x="12" y="-40" width="17" height="11" rx="1.5" fill="#f2b544" transform="rotate(-12 20 -34)"/></g>
+${lamp(282,604,150)}
+${spot==='C'?taG:''}${lockers(228,652)}
+<g transform="translate(185 762)"><ellipse cx="0" cy="2" rx="46" ry="6" fill="#93a5c8" opacity=".5"/><rect x="-34" y="-12" width="5" height="14" fill="#3b2c22"/><rect x="29" y="-12" width="5" height="14" fill="#3b2c22"/><rect x="-40" y="-40" width="80" height="6" rx="2" fill="#8a6342"/><rect x="-40" y="-30" width="80" height="6" rx="2" fill="#7a5638"/><rect x="-42" y="-16" width="84" height="6" rx="2" fill="#6c4c31"/><path d="M-40 -41h80M-42 -17h84" stroke="#eef3fa" stroke-width="3" stroke-linecap="round"/><path d="M8 -18q2-9 9-7q4 1 3 6l-1 2h-11z" fill="#d43c33"/></g>
+${spot==='A'?taG:''}${snowman(92,742,.95)}
+${spot==='B'?taG:''}${tree(318,748)}
+${snowman(34,828,.5,1)}
+${meG}
+<path d="M0 844V820Q60 808 120 818T250 814T390 822V844Z" fill="#e9eff9"/></svg>`}
+
+/* ---------- shared typing ---------- */
+let skipType=false;
+function typeAppend(el,text,ms,cancel){return new Promise(res=>{const ch=[...String(text)];let i=0;skipType=false;(function f(){if(cancel&&cancel())return res();if(skipType||still){el.textContent+=ch.slice(i).join('');return res()}if(i>=ch.length)return res();el.textContent+=ch[i++];if(i%2)sfx('type');setTimeout(f,/[，。！？、；：…]/.test(ch[i-1])?ms*4:ms)})()})}
+
+/* ---------- 1 · the notification ---------- */
+$('relChips').innerHTML=Object.keys(PRE).map(k=>`<button type="button" data-r="${k}">${esc(PRE[k].n)}</button>`).join('');
+function setNotif(){$('lkDate').textContent=(NOW.getMonth()+1)+'月'+NOW.getDate()+'日 星期'+WK[NOW.getDay()];$('notiB').textContent='寄件人：'+D.from+'\n物品：一场认真的雪（易碎）';const n=$('noti');n.classList.remove('in');void n.offsetWidth;setTimeout(()=>n.classList.add('in'),still?0:650);$('sample').hidden=!isSample;$('relChips').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.r===D.rel))}
+ENTER.sNotif=setNotif;
+$('relChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const off=D.off;D=resolve({rel:b.dataset.r});D.off=off;sfx('click');setNotif();toast('换成了「'+PRE[b.dataset.r].n+'」的文案')});
+$('go0').onclick=()=>{au();musicStart();sfx('ding');go('sTrack')};
+
+/* ---------- 2 · tracking: every stop is a song title ---------- */
+const ROUTE='M26 198C66 206 76 158 116 158S196 178 216 140S166 94 208 72S290 76 314 34';
+function mapSVG(){let tr='';[[44,60],[70,42],[262,170],[300,150],[156,208],[176,30]].forEach(([x,y])=>{tr+=`<path d="M${x} ${y}l-7 12h14z" fill="#2f7a63"/><path d="M${x} ${y+5}l-6 10h12z" fill="#3a8a71"/>`});
+return `<defs><pattern id="mg" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r=".9" fill="#e2d9cc"/></pattern></defs><rect width="340" height="230" fill="url(#mg)"/><path d="M-10 118C50 104 92 142 150 124S262 96 350 128" fill="none" stroke="#d3e3ec" stroke-width="12" stroke-linecap="round"/><path d="M-10 118C50 104 92 142 150 124S262 96 350 128" fill="none" stroke="#eef5f8" stroke-width="3" stroke-dasharray="6 8"/>${tr}<text x="14" y="24" font-family="LXGW WenKai,serif" font-weight="700" font-size="13" fill="#26222b">小雪橇速递 · 派送路线</text><g transform="translate(314 198)"><circle r="13" fill="#fffdf8" stroke="#26222b" stroke-width="1.5"/><path d="M0 -10L4 0L0 10L-4 0Z" fill="#d43c33"/><text y="-16" text-anchor="middle" font-size="8" font-weight="700" fill="#26222b">N</text></g><path id="rt" d="${ROUTE}" fill="none" stroke="#26222b" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/><path id="rtDone" d="${ROUTE}" fill="none" stroke="#d43c33" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="0 9999"/><g id="stops"></g><g id="rider"><g id="riderIn"><ellipse cx="0" cy="2" rx="13" ry="3" fill="rgba(0,0,0,.14)"/><circle cx="-8" cy="-4" r="4.2" fill="#26222b"/><circle cx="8" cy="-4" r="4.2" fill="#26222b"/><path d="M-8 -4L-3 -12H8L10 -4" fill="none" stroke="#d43c33" stroke-width="3.2" stroke-linejoin="round"/><path d="M8 -12L6 -20" stroke="#26222b" stroke-width="2" stroke-linecap="round"/><rect x="-15" y="-21" width="10" height="9" rx="1.5" fill="#c89b66" stroke="#26222b" stroke-width="1.2"/><circle cx="1" cy="-22" r="4.6" fill="#ffe2cc"/><path d="M-3.6 -23a4.6 4.6 0 0 1 9.2 0z" fill="#d43c33"/><path d="M0 -17L4 -12L7 -19" fill="none" stroke="#26222b" stroke-width="2" stroke-linecap="round"/></g><text class="q" x="0" y="-32" text-anchor="middle" font-size="15" font-weight="700" fill="#d43c33">?</text></g><g id="labs"></g>`}
+function label([,tx],i,n){const m=tx.match(/「([^」]{1,8})」/);if(m)return m[1];return i===0?'寄件处':i===n-1?'你家附近':'途中'}
+function setRider(x,y,dir){$('rider').setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)})`);$('riderIn').setAttribute('transform',dir<0?'scale(-1 1)':'')}
+function moveRider(a,b,rt,run){return new Promise(res=>{const t0=performance.now(),dur=still?1:950;let lx=rt.getPointAtLength(a).x;(function f(now){if(run!==trk.run)return res();const k=Math.min(1,(now-t0)/dur),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,l=a+(b-a)*e,p=rt.getPointAtLength(l);setRider(p.x,p.y-Math.abs(Math.sin(k*Math.PI*6))*1.5,p.x>=lx-.01?1:-1);lx=p.x;$('rtDone').style.strokeDasharray=`${l.toFixed(1)} 9999`;if(k<1)requestAnimationFrame(f);else res()})(t0)})}
+const trk={run:0,wait:null};
+function waitTap(ms){return new Promise(res=>{const t=setTimeout(done,still?Math.min(ms,900):ms);function done(){clearTimeout(t);trk.wait=null;res()}trk.wait=done})}
+$('sTrack').addEventListener('click',()=>{if(trk.wait)trk.wait();else skipType=true});
+ENTER.sTrack=async()=>{const run=++trk.run,dead=()=>run!==trk.run||cur!=='sTrack';
+const T=pairs(fill(D.track)).slice(0,8);if(!T.length)T.push(['派送中','你的包裹正在路上']);const n=T.length;
+$('map').innerHTML=mapSVG();const rt=$('rt'),L=rt.getTotalLength(),pts=T.map((_,i)=>rt.getPointAtLength(n===1?L:L*i/(n-1)));
+$('stops').innerHTML=pts.map((p,i)=>{return `<g class="stop" id="st${i}"><circle class="pm" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="11" fill="none" stroke="#d43c33" stroke-width="1.5" stroke-dasharray="3 2"/><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="5.5" fill="#fffdf8" stroke="#26222b" stroke-width="2"/></g>`}).join('');
+$('labs').innerHTML=pts.map((p,i)=>{const up=i%2===1;return `<text class="ml" x="${clamp(p.x,38,302).toFixed(1)}" y="${(up?p.y-13:p.y+21).toFixed(1)}" text-anchor="middle"></text>`}).join('');
+$('labs').querySelectorAll('.ml').forEach((t,i)=>t.textContent=label(T[i],i,n));
+$('tl').innerHTML='';const pill=$('pill');pill.textContent='运输中';pill.classList.remove('warn');$('dim').classList.remove('on');$('dimP').textContent='';
+let pos=0;setRider(pts[0].x,pts[0].y,1);
+for(let i=0;i<n;i++){if(dead())return;const tg=n===1?L:L*i/(n-1);if(i>0)await moveRider(pos,tg,rt,run);if(dead())return;pos=tg;$('rtDone').style.strokeDasharray=`${pos.toFixed(1)} 9999`;$('st'+i).classList.add('hit');
+const [st,tx]=T[i],bad=/异常/.test(st),li=document.createElement('li'),d=new Date(NOW);d.setDate(d.getDate()-Math.max(0,n-2-i));
+li.className='cur'+(bad?' bad':'');li.innerHTML='<div class="tm"></div><div class="tx"><span class="st"></span><span class="bd"></span></div>';li.querySelector('.tm').textContent=pad2(d.getMonth()+1)+'-'+pad2(d.getDate())+' 17:17';li.querySelector('.st').textContent='【'+st+'】';
+[...$('tl').children].forEach(x=>x.classList.remove('cur'));$('tl').prepend(li);
+if(bad){pill.textContent='派送异常';pill.classList.add('warn');$('rider').classList.add('lost')}else if(/派送/.test(st))pill.textContent='派送中';
+sfx('tick');await typeAppend(li.querySelector('.bd'),tx,34,dead);if(dead())return;await waitTap(i===n-1?1700:2100)}
+if(dead())return;$('rider').classList.remove('lost');$('dim').classList.add('on');await sleep(900);if(dead())return;
+await typeAppend($('dimP'),'算了。',110,dead);await sleep(800);if(dead())return;await typeAppend($('dimP'),'\n我开始找你了。',110,dead);await sleep(1800);if(!dead())go('sSeek')};
+
+/* ---------- 3 · 我开始找你了: a torch, a dark estate, and footprints in the snow ---------- */
+const town=$('town'),dk=$('dk'),dctx=dk.getContext('2d');let dbase=null;
+const SK={run:0,s:1,ox:0,oy:0,W:0,H:0,tx:0,ty:0,tr:80,flakes:[]};
+const v2s=(x,y)=>[SK.ox+x*SK.s,SK.oy+y*SK.s];
+function placeBubbles(){$('bubs').querySelectorAll('.bub').forEach(b=>{const [x,y]=v2s(+b.dataset.x,+b.dataset.y),cx=clamp(x,84,SK.W-84);b.style.left=cx+'px';b.style.top=y+'px';b.style.setProperty('--tail',`calc(50% + ${Math.round(x-cx)}px)`)})}
+function seekSize(){const r=town.getBoundingClientRect();if(!r.width)return;SK.W=r.width;SK.H=r.height;SK.s=Math.max(r.width/390,r.height/844);SK.ox=(r.width-390*SK.s)/2;SK.oy=r.height-844*SK.s;dk.width=Math.round(r.width*DPR);dk.height=Math.round(r.height*DPR);dbase=document.createElement('canvas');dbase.width=dk.width;dbase.height=dk.height;const b=dbase.getContext('2d');b.fillStyle='rgba(3,6,16,.955)';b.fillRect(0,0,dbase.width,dbase.height);b.globalCompositeOperation='destination-out';
+const hole=(x,y,rr,a)=>{const [sx,sy]=v2s(x,y),R=rr*SK.s*DPR,X=sx*DPR,Y=sy*DPR,g=b.createRadialGradient(X,Y,0,X,Y,R);g.addColorStop(0,`rgba(0,0,0,${a})`);g.addColorStop(1,'rgba(0,0,0,0)');b.fillStyle=g;b.beginPath();b.arc(X,Y,R,0,6.283);b.fill()};
+hole(318,140,72,.8);hole(128,472,80,.5);hole(282,456,70,.45);hole(343,427,22,.6);hole(318,566,36,.3);SK.tr=clamp(SK.W*.21,70,110)*(SK.big?1.35:1);placeBubbles()}
+addEventListener('resize',()=>{if(cur==='sSeek')seekSize()});
+ENTER.sSeek=()=>{const run=++SK.run,spot='ABC'[Math.floor(Math.random()*3)],S=SPOTS[spot];Object.assign(SK,{spot,found:false,dwell:0,heat:0,t0:performance.now(),big:false,hint:false,lastVib:0,lastPing:0,shown:{},last:performance.now(),down:false});
+town.classList.remove('found','met');const old=town.querySelector('.tsvg');if(old)old.remove();town.insertAdjacentHTML('afterbegin',townSVG(spot));
+let bh='';for(const k in DECOY){if(k===spot)continue;const d=DECOY[k];bh+=`<div class="bub" data-k="${k}" data-x="${d.p[0]}" data-y="${(d.p[1]-d.r*.55).toFixed(0)}"></div>`}
+bh+=`<div class="bub" id="bubTa" data-x="${S.head[0]+S.dx}" data-y="${S.head[1]-28}"></div><div class="bub big" id="bubMe" data-x="${S.me[0]}" data-y="${S.me[1]-92}"></div>`;
+$('bubs').innerHTML=bh;$('bubs').querySelectorAll('.bub[data-k]').forEach(b=>b.textContent=DECOY[b.dataset.k].t);
+dk.classList.remove('off');$('skGo').hidden=true;$('skH').textContent='手指按住拖动，当手电筒';$('skT').textContent='';
+SK.flakes=Array.from({length:70},()=>({x:Math.random(),y:Math.random(),v:.0006+Math.random()*.0012,r:.6+Math.random()*1.6,w:Math.random()*6.3}));
+requestAnimationFrame(()=>{seekSize();SK.tx=SK.W*.5;SK.ty=SK.H*.62;seekLoop(run)});
+typeAppend($('skT'),'我开始找你了……',120,()=>run!==SK.run)};
+function seekPt(e){const r=town.getBoundingClientRect();SK.rx=e.clientX-r.left;SK.ry=e.clientY-r.top;SK.tx=SK.rx;SK.ty=SK.ry-(e.pointerType==='touch'?54:0)}
+function nearTa(x,y,rad){const [hx,hy]=v2s(...SPOTS[SK.spot].head);return Math.hypot(x-hx,y-hy)<rad*SK.s}
+town.addEventListener('pointerdown',e=>{if(cur!=='sSeek'||SK.found)return;SK.down=true;try{town.setPointerCapture(e.pointerId)}catch(_){}seekPt(e);if(nearTa(SK.rx,SK.ry,58))seekFound()});
+town.addEventListener('pointermove',e=>{if(SK.found)return;if(SK.down||e.pointerType==='mouse'){seekPt(e);if(e.pointerType==='mouse')SK.down=true}});
+['pointerup','pointercancel','pointerleave'].forEach(k=>town.addEventListener(k,e=>{if(e.pointerType!=='mouse'||k==='pointerleave'){SK.down=false;SK.dwell=0}}));
+function seekLoop(run){if(run!==SK.run||cur!=='sSeek')return;const now=performance.now(),dt=Math.min(64,now-SK.last);SK.last=now;
+if(!SK.found){const el=(now-SK.t0)/1000;if(el>14&&!SK.big){SK.big=true;SK.tr*=1.35;$('skH').textContent='手电筒调亮了一点，再找找'}if(el>26&&!SK.hint){SK.hint=true;toast('雪地上好像有一串脚印……',2600)}
+const [hx,hy]=v2s(...SPOTS[SK.spot].head),d=Math.hypot(SK.tx-hx,SK.ty-hy);SK.heat=clamp(1-d/(SK.W*.85),0,1);
+if(SK.down){if(d<44*SK.s+SK.tr*.18){SK.dwell+=dt;if(SK.dwell>420){seekFound();drawDark(now);requestAnimationFrame(()=>seekLoop(run));return}}else SK.dwell=0;const h=SK.heat;
+if(h>.55&&now-SK.lastVib>760-520*h){SK.lastVib=now;vib(10+Math.round(h*25))}if(now-SK.lastPing>950-620*h){SK.lastPing=now;pingLv(h)}
+$('skH').textContent=h<.35?'冷冷的……':h<.6?'好像暖和了一点':h<.82?'越来越暖了':'就在这附近！';
+for(const b of $('bubs').querySelectorAll('.bub[data-k]')){const k=b.dataset.k,o=DECOY[k],[x,y]=v2s(o.p[0],o.p[1]);if(Math.hypot(SK.tx-x,SK.ty-y)<o.r*SK.s&&!(SK.shown[k]>now)){SK.shown[k]=now+3400;b.classList.add('on');setTimeout(()=>b.classList.remove('on'),1900);sfx(o.s||'ping');if(k==='cat'){const c=town.querySelector('#catG');c.classList.remove('lit');requestAnimationFrame(()=>c.classList.add('lit'))}}}}}
+drawDark(now);requestAnimationFrame(()=>seekLoop(run))}
+function drawDark(now){const c=dctx,W=dk.width,H=dk.height;c.globalCompositeOperation='source-over';c.clearRect(0,0,W,H);if(!dbase)return;c.drawImage(dbase,0,0);
+if(!SK.found){const x=SK.tx*DPR,y=SK.ty*DPR,R=SK.tr*DPR;c.globalCompositeOperation='destination-out';let g=c.createRadialGradient(x,y,R*.12,x,y,R);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(.7,'rgba(0,0,0,.9)');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.beginPath();c.arc(x,y,R,0,6.283);c.fill();
+c.globalCompositeOperation='source-over';const h=SK.heat,cr=Math.round(175+80*h),cg=Math.round(208+6*h),cb=Math.round(255-115*h);g=c.createRadialGradient(x,y,0,x,y,R);g.addColorStop(0,`rgba(${cr},${cg},${cb},.26)`);g.addColorStop(1,`rgba(${cr},${cg},${cb},0)`);c.fillStyle=g;c.beginPath();c.arc(x,y,R,0,6.283);c.fill();
+if(SK.hint){const [hx,hy]=v2s(...SPOTS[SK.spot].head),a=.35+.35*Math.sin(now/240);c.fillStyle=`rgba(255,236,180,${a.toFixed(2)})`;c.beginPath();c.arc(hx*DPR,(hy-22*SK.s)*DPR,3.2*DPR,0,6.283);c.fill()}}
+c.fillStyle='rgba(255,255,255,.72)';c.beginPath();for(const f of SK.flakes){if(!still){f.y+=f.v;f.w+=.02;f.x+=Math.sin(f.w)*.0006}if(f.y>1.02){f.y=-.02;f.x=Math.random()}const fx=f.x*W,fy=f.y*H,r=f.r*DPR;c.moveTo(fx+r,fy);c.arc(fx,fy,r,0,6.283)}c.fill()}
+async function seekFound(){if(SK.found)return;SK.found=true;SK.down=false;const run=SK.run,dead=()=>run!==SK.run||cur!=='sSeek';sfx('found');vib([30,40,60]);
+dk.classList.add('off');town.classList.add('found');const tg=town.querySelector('#taG');tg.classList.add('surp');town.querySelector('#taJ').classList.add('jump');$('skT').textContent=D.to==='你'?'找到你了！':'找到你了，'+D.to;$('skH').textContent='';
+await sleep(700);if(dead())return;const bt=$('bubTa');bt.textContent='你怎么找到这儿的？！';bt.classList.add('on');
+await sleep(1600);if(dead())return;bt.classList.remove('on');tg.classList.remove('surp');town.classList.add('met');
+await sleep(1000);if(dead())return;const bm=$('bubMe');bm.textContent='';bm.classList.add('on');await typeAppend(bm,'不管你躲在哪，我都会找到你。',95,dead);
+await sleep(700);if(!dead())$('skGo').hidden=false}
+$('skGo').onclick=()=>{sfx('click');go('sSign')};
+
+/* ---------- 4 · sign for it ---------- */
+const sc=$('sig');let sctx=null,sDown=false,sLast=null,sMid=null,inkLen=0,sigURL='';const SG={busy:false};
+function sigSize(){const r=sc.getBoundingClientRect();if(!r.width)return;sc.width=Math.round(r.width*DPR);sc.height=Math.round(r.height*DPR);sctx=sc.getContext('2d');sctx.lineCap='round';sctx.lineJoin='round';sctx.strokeStyle='#1d2a5a';sctx.fillStyle='#1d2a5a';inkLen=0;$('sigPh').hidden=false}
+ENTER.sSign=()=>{$('sgTo').textContent=D.to;$('sgFrom').textContent=D.from;const d=new Date();$('sgTime').textContent=ymd(d)+' '+pad2(d.getHours())+':'+pad2(d.getMinutes());$('sgStampD').textContent=ymd(d);$('sgStamp').classList.remove('on');SG.busy=false;requestAnimationFrame(sigSize)};
+const sp=e=>{const r=sc.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+sc.addEventListener('pointerdown',e=>{if(!sctx)sigSize();if(!sctx)return;sDown=true;try{sc.setPointerCapture(e.pointerId)}catch(_){}sLast=sMid=sp(e);$('sigPh').hidden=true;sctx.beginPath();sctx.arc(sLast.x*DPR,sLast.y*DPR,1.7*DPR,0,6.283);sctx.fill()});
+sc.addEventListener('pointermove',e=>{if(!sDown)return;const p=sp(e),d=Math.hypot(p.x-sLast.x,p.y-sLast.y);if(d<1.2)return;const m={x:(sLast.x+p.x)/2,y:(sLast.y+p.y)/2};sctx.lineWidth=clamp(4.6-d*.13,1.6,4.6)*DPR;sctx.beginPath();sctx.moveTo(sMid.x*DPR,sMid.y*DPR);sctx.quadraticCurveTo(sLast.x*DPR,sLast.y*DPR,m.x*DPR,m.y*DPR);sctx.stroke();sMid=m;sLast=p;inkLen+=d});
+['pointerup','pointercancel'].forEach(k=>sc.addEventListener(k,()=>{sDown=false}));
+$('sgClr').onclick=()=>{sfx('click');sigSize()};
+$('sgOk').onclick=async()=>{if(SG.busy)return;if(inkLen<40){sfx('click');toast('先签个名吧，写个“收到”也行');return}SG.busy=true;try{sigURL=sc.toDataURL('image/png')}catch(e){sigURL=''}sfx('stamp');vib(40);$('sgStamp').classList.add('on');document.body.classList.add('shake');setTimeout(()=>document.body.classList.remove('shake'),420);await sleep(1350);if(cur==='sSign')go('sBox')};
+
+/* ---------- 5 · cut the tape ---------- */
+const bxw=$('bxw'),BX={lo:1,hi:0,cut:false,open:false,last:0,timer:0};
+$('bxIn').style.backgroundImage=crinkle();
+$('bxIn').innerHTML=`<svg viewBox="0 0 100 100" aria-hidden="true"><defs><pattern id="bgg" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#fffdf8"/><rect width="3" height="6" fill="#d43c33" opacity=".5"/><rect width="6" height="3" fill="#d43c33" opacity=".5"/></pattern></defs><g stroke="#26222b" stroke-width="1.2"><rect x="58" y="12" width="28" height="18" rx="3" fill="#36323d" transform="rotate(8 72 21)"/><rect x="10" y="62" width="30" height="21" rx="2" fill="#fffdf8" transform="rotate(-10 25 72)"/><circle cx="24" cy="26" r="10" fill="#d43c33"/><circle cx="76" cy="74" r="9" fill="#2f7a63"/><circle cx="50" cy="50" r="19" fill="url(#bgg)"/></g><circle cx="50" cy="50" r="13" fill="none" stroke="#9c6f3f" stroke-width="1.6"/><circle cx="21" cy="23" r="3" fill="#fff" opacity=".6"/></svg>`;
+ENTER.sBox=()=>{Object.assign(BX,{lo:1,hi:0,cut:false,open:false});bxw.classList.remove('open','zoom');const cl=$('cutL');cl.style.top='0';cl.style.height='0';$('lbTo').textContent=D.to;$('lbFrom').textContent=D.from;$('boxTap').hidden=true;$('boxT').textContent='拆开看看';$('boxHint').textContent='沿着中间的胶带，从上往下划一刀';clearTimeout(BX.timer);BX.timer=setTimeout(()=>{if(!BX.open&&cur==='sBox')$('boxTap').hidden=false},7000)};
+bxw.addEventListener('pointerdown',e=>{if(BX.open)return;BX.cut=true;try{bxw.setPointerCapture(e.pointerId)}catch(_){}cutMove(e)});
+bxw.addEventListener('pointermove',e=>{if(BX.cut)cutMove(e)});
+['pointerup','pointercancel'].forEach(k=>bxw.addEventListener(k,()=>{BX.cut=false;$('cutter').classList.remove('on')}));
+function cutMove(e){if(BX.open)return;const r=bxw.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,c=$('cutter');c.style.left=x+'px';c.style.top=y+'px';c.classList.add('on');if(Math.abs(x-r.width/2)>r.width*.2)return;const f=clamp((y+r.height*.04)/(r.height*1.08),0,1);BX.lo=Math.min(BX.lo,f);BX.hi=Math.max(BX.hi,f);const cl=$('cutL');cl.style.top=(BX.lo*108-4).toFixed(1)+'%';cl.style.height=((BX.hi-BX.lo)*108).toFixed(1)+'%';const now=performance.now();if(now-BX.last>70){sfx('cut');BX.last=now}if(BX.hi-BX.lo>.84)openBox()}
+const CRC=['#e6c896','#f2e2c2','#d43c33','#2f7a63','#c99a5e','#fffdf8'];
+function burst(){for(let i=0;i<30;i++){const s=document.createElement('i'),a=-Math.PI*(.05+Math.random()*.9),d=90+Math.random()*150;s.className='cr';s.style.setProperty('--dx',(Math.cos(a)*d).toFixed(0)+'px');s.style.setProperty('--dy',(Math.sin(a)*d).toFixed(0)+'px');s.style.setProperty('--r',(Math.random()*720-360).toFixed(0)+'deg');s.style.background=CRC[i%CRC.length];bxw.appendChild(s);setTimeout(()=>s.remove(),1400)}}
+async function openBox(){if(BX.open)return;BX.open=true;BX.cut=false;$('cutter').classList.remove('on');const cl=$('cutL');cl.style.top='-4%';cl.style.height='108%';$('boxTap').hidden=true;sfx('rip');vib(30);await sleep(260);bxw.classList.add('open');sfx('swoosh');await sleep(520);if(!still)burst();sfx('crinkle');$('boxT').textContent='哇，满满一箱';$('boxHint').textContent='';await sleep(1400);if(cur!=='sBox')return;bxw.classList.add('zoom');await sleep(700);if(cur==='sBox')go('sHub')}
+$('boxTap').onclick=openBox;
+
+/* ---------- 6 · inside the box ---------- */
+$('sHub').style.backgroundImage=crinkle();
+$('hubJar').innerHTML=jarSVG('h');
+let done=new Set(),chosen='',jarReady=false;
+const mainItems=()=>['rc','cp','tape','card'].filter(enabled);
+function updHub(){const m=mainItems(),n=m.filter(k=>done.has(k)).length,all=n===m.length,noteOn=enabled('note')&&all,noteOk=!enabled('note')||done.has('note');const g=$('hubGrid');
+g.querySelectorAll('.it').forEach(b=>{const k=b.dataset.k;if(k==='jar')return;b.hidden=k==='note'?!noteOn:!enabled(k);b.classList.toggle('done',done.has(k))});
+const was=jarReady;jarReady=all&&noteOk;const jb=g.querySelector('[data-k=jar]');jb.classList.toggle('ready',jarReady);if(jarReady&&!was)setTimeout(()=>{try{jb.scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}},500);if(noteOn&&!done.has('note'))setTimeout(()=>{const nb=g.querySelector('[data-k=note]');try{nb.scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}},400);
+$('hubPg').textContent=m.length?`已拆 ${n} / ${m.length}`:'';$('hubSub').textContent=jarReady?'现在，可以打开那瓶雪了':noteOn&&!done.has('note')?'等等，箱底好像还压着什么……':'点一样，拆一样'}
+ENTER.sHub=()=>{$('sHub').scrollTop=0;updHub()};
+$('hubGrid').addEventListener('click',e=>{const b=e.target.closest('.it');if(!b)return;const k=b.dataset.k;sfx('click');if(k==='jar'){if(!jarReady){b.classList.remove('nope');void b.offsetWidth;b.classList.add('nope');toast('这瓶留到最后再打开');return}go('sJar');return}openSheet(k)});
+const SH={rc:'shRc',cp:'shCp',tape:'shTp',card:'shPc',note:'shNt'},OPEN={};let curSheet=null,sheetRun=0;
+function openSheet(k){curSheet=k;const el=$(SH[k]);el.classList.add('on');el.scrollTop=0;document.body.classList.add('shopen');el.querySelector('[data-ok]').hidden=true;if(OPEN[k])OPEN[k]()}
+function closeSheet(ok){if(!curSheet)return;const k=curSheet;$(SH[k]).classList.remove('on');document.body.classList.remove('shopen');curSheet=null;sheetRun++;if(ok&&!done.has(k)){done.add(k);sfx('coin')}updHub()}
+document.querySelectorAll('.sheet [data-x]').forEach(b=>b.onclick=()=>{sfx('click');closeSheet(false)});
+document.querySelectorAll('.sheet [data-ok]').forEach(b=>b.onclick=()=>closeSheet(true));
+const showOk=k=>{if(curSheet===k)$(SH[k]).querySelector('[data-ok]').hidden=false};
+
+/* receipt */
+function barcode(){seed=1717;let s='';for(let i=0;i<46;i++)s+=`<i style="width:${1+Math.floor(rnd()*3)}px;margin-right:${1+Math.floor(rnd()*2)}px"></i>`;return s}
+OPEN.rc=async()=>{const run=++sheetRun,rc=$('rc'),clip=$('rcClip');clip.classList.remove('torn');rc.innerHTML='';clip.style.height='0px';$('rcTear').hidden=true;$('rcHint').textContent='正在打印……';
+const items=pairs(fill(D.rc)).slice(0,8),pay=pairs(fill(D.pay)).slice(0,4),d=new Date();
+const L=[['big','小雪橇速递'],['c',WINTER+' 年度听歌小票'],['row','单号 NO.'+WINTER+'-1717','17:17'],['row','顾客',D.to],['hr'],...items.map(p=>['row',p[0],p[1]]),['hr'],...pay.map(p=>['row b',p[0],p[1]]),['hr'],['c','谢谢惠顾 · 欢迎常来'],['bc'],['sm',ymd(d)+'  寄件人 '+D.from]];
+for(const [cls,a,b] of L){if(run!==sheetRun)return;const el=document.createElement('div');if(cls==='hr')el.className='hr';else if(cls==='bc'){el.className='bc';el.innerHTML=barcode()}else if(cls.startsWith('row')){el.className=cls;el.innerHTML='<span></span><span></span>';el.children[0].textContent=a;el.children[1].textContent=b}else{el.className=cls;el.textContent=a}
+rc.appendChild(el);clip.style.height=rc.offsetHeight+'px';sfx('print');await sleep(still?0:240)}
+$('rcHint').textContent='打印好了，撕下来吧';$('rcTear').hidden=false};
+$('rcTear').onclick=()=>{$('rcClip').classList.add('torn');sfx('rip');vib(20);$('rcTear').hidden=true;$('rcHint').textContent='这张小票，替我记住了这一年';showOk('rc')};
+
+/* capsules */
+const CPC=['#d43c33','#2f7a63','#d9962b'];
+OPEN.cp=()=>{const run=++sheetRun,cps=pairs(fill(D.cp)).slice(0,3);while(cps.length<3)cps.push(['神秘券','我还没想好，先欠着']);let got=0;
+$('caps').innerHTML=cps.map((_,i)=>`<button class="cap" type="button" data-i="${i}" style="--c:${CPC[i]}" aria-label="第 ${i+1} 颗扭蛋"><i class="top"></i><i class="bot"></i><i class="band"></i></button>`).join('');
+$('cpStage').innerHTML='';$('walletN').textContent='0 / 3';$('cpHint').textContent='点一颗，拧开看看';
+$('caps').querySelectorAll('.cap').forEach(b=>b.onclick=async()=>{if(b.classList.contains('open')||$('cpStage').children.length)return;const i=+b.dataset.i;sfx('click');b.classList.add('wob');await sleep(still?0:500);if(run!==sheetRun)return;b.classList.add('open');sfx('pop');vib(15);
+const st=$('cpStage');st.innerHTML=`<div class="cpn" style="--c:${CPC[i]}"><div class="cpn-l"><small>NO.</small><b>1717</b><small>0${i+1}</small></div><div class="cpn-r"><small>兑换券 · 永久有效</small><h4></h4><p></p><em></em></div></div><button class="btn" type="button">收下这张</button>`;
+const c=st.querySelector('.cpn');c.querySelector('h4').textContent=cps[i][0];c.querySelector('p').textContent=cps[i][1];c.querySelector('em').textContent='截图找 '+D.from+' 兑换';
+st.querySelector('button').onclick=()=>{sfx('coin');c.classList.add('take');st.querySelector('button').remove();setTimeout(()=>{if(run!==sheetRun)return;st.innerHTML='';got++;$('walletN').textContent=got+' / 3';if(got===3){$('cpHint').textContent='三张都收好了，截图就能找 TA 兑换';showOk('cp')}},still?0:520)}})};
+
+/* cassette */
+function pickSong(n,b){n=String(n).replace(/[《》]/g,'').trim().slice(0,16);if(!n)return;chosen=n;$('songs').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));$('casT').textContent='《'+n+'》';const cs=$('cas');cs.classList.remove('play');void cs.offsetWidth;cs.classList.add('play');sfx('click');sfx('chime');const q=encodeURIComponent(n+' 薛之谦');$('tpQQ').href='https://y.qq.com/n/ryqq/search?w='+q;$('tpNE').href='https://music.163.com/#/search/m/?s='+q;$('tpWhy').textContent=brk(fill(D.why),17);$('tpAfter').hidden=false;showOk('tape')}
+OPEN.tape=()=>{++sheetRun;const S=lines(D.songs).map(x=>x.replace(/[《》]/g,'')).slice(0,10);$('tpQ').textContent=fill(D.pickQ)||'今晚，想听哪一首？';$('songs').innerHTML=S.map(()=>'<button type="button"></button>').join('');[...$('songs').children].forEach((b,i)=>{b.textContent='《'+S[i]+'》';b.classList.toggle('on',S[i]===chosen);b.onclick=()=>pickSong(S[i],b)});$('casT').textContent=chosen?'《'+chosen+'》':'还没选';$('cas').classList.toggle('play',!!chosen);$('tpAfter').hidden=!chosen;if(chosen){$('tpWhy').textContent=brk(fill(D.why),17);showOk('tape')}};
+$('ownOk').onclick=()=>{const v=$('ownSong').value.trim();if(!v){toast('先写下歌名');return}pickSong(v,null)};
+$('ownSong').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('ownOk').click()}});
+
+/* postcard */
+let skipLetter=false;
+function fitLetter(t){const el=$('pcTx');el.style.fontSize='';el.style.removeProperty('--lh');el.textContent=t;let fs=17;while(el.scrollHeight>el.clientHeight+1&&fs>12){fs-=.5;el.style.fontSize=fs+'px';el.style.setProperty('--lh',(fs*1.92).toFixed(1)+'px')}el.textContent=''}
+function writeLetter(t,run){return new Promise(res=>{const el=$('pcTx'),ch=[...t];let i=0;skipLetter=false;(function f(){if(run!==sheetRun)return res();if(skipLetter||still){el.textContent=t;return res()}if(i>=ch.length)return res();el.textContent+=ch[i++];if(i%3===0)sfx('type');setTimeout(f,/[，。！？；\n]/.test(ch[i-1])?240:50)})()})}
+OPEN.card=()=>{const run=++sheetRun,pc=$('pc');let flipped=false;pc.classList.remove('flip');$('pcF').innerHTML=cardFront();$('pcStp').innerHTML=stampSVG();$('pcPm').classList.remove('on');$('pcPm').innerHTML=postmark();$('pcTo').textContent=D.to+'：';$('pcTx').textContent='';$('pcSg').textContent='';$('pcHint').textContent='点一下，翻到背面';
+const go2=async()=>{if(flipped){skipLetter=true;return}flipped=true;pc.classList.add('flip');sfx('flip');$('pcHint').textContent='';await sleep(still?0:950);if(run!==sheetRun)return;const t=fill(D.letter);fitLetter(t);await writeLetter(t,run);if(run!==sheetRun)return;$('pcSg').textContent='—— '+D.from;await sleep(450);if(run!==sheetRun)return;$('pcPm').classList.add('on');sfx('stamp');vib(25);showOk('card')};
+pc.onclick=go2;pc.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go2()}}};
+
+/* the note in the false bottom */
+OPEN.note=()=>{const run=++sheetRun,nt=$('nt');nt.classList.remove('open');$('ntTo').textContent=D.to;$('ntTx').textContent='';$('ntSg').textContent='';$('ntHint').textContent='箱底的夹层里，压着一张小纸条';
+const op=async()=>{if(nt.classList.contains('open'))return;nt.classList.add('open');sfx('flip');$('ntHint').textContent='';await sleep(still?0:750);if(run!==sheetRun)return;await typeAppend($('ntTx'),fill(D.note),80,()=>run!==sheetRun);if(run!==sheetRun)return;$('ntSg').textContent='—— '+D.from;showOk('note')};
+nt.onclick=op;nt.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();op()}}};
+
+/* ---------- 7 · the jar: twist the lid, let the snow out, light the sky ---------- */
+const JR={p:0,open:false,drag:null,run:0};
+const sky=$('sky'),kx=sky.getContext('2d');let PS=[],LS=[],ME=null,lightsMode=0,skyW=0,skyH=0,skyRun=false;
+const spr=(r,stops)=>{const c=document.createElement('canvas');c.width=c.height=r*2;const g=c.getContext('2d'),gr=g.createRadialGradient(r,r,0,r,r,r);stops.forEach(([o,col])=>gr.addColorStop(o,col));g.fillStyle=gr;g.fillRect(0,0,r*2,r*2);return c};
+const S_SNOW=spr(16,[[0,'rgba(255,255,255,1)'],[.45,'rgba(255,255,255,.85)'],[1,'rgba(255,255,255,0)']]);
+const S_LIGHT=spr(24,[[0,'rgba(255,250,235,1)'],[.22,'rgba(255,222,150,.9)'],[1,'rgba(255,190,110,0)']]);
+const S_PINK=spr(24,[[0,'rgba(255,245,245,1)'],[.22,'rgba(255,170,160,.85)'],[1,'rgba(255,140,130,0)']]);
+const S_BIG=spr(64,[[0,'rgba(255,255,255,1)'],[.14,'rgba(255,238,196,.95)'],[.4,'rgba(255,212,140,.35)'],[1,'rgba(255,200,120,0)']]);
+function skySize(){const r=$('sJar').getBoundingClientRect();if(!r.width)return;skyW=r.width;skyH=r.height;sky.width=Math.round(skyW*DPR);sky.height=Math.round(skyH*DPR)}
+addEventListener('resize',()=>{if(cur==='sJar')skySize()});
+function newLight(init){return{x:Math.random()*skyW,y:init?skyH*(.8+Math.random()*.24):skyH*(1.03+Math.random()*.06),r:Math.random()*1.6+1.2,vy:0,ph:Math.random()*6.3,tw:.5+Math.random()*1.8,c:Math.random()<.18,a:0}}
+function emit(x,y,n){for(let i=0;i<n;i++){const a=-Math.PI/2+(Math.random()-.5)*1.15,v=5+Math.random()*9.5;PS.push({x,y,vx:Math.cos(a)*v*.6,vy:Math.sin(a)*v,r:Math.random()*2.6+1,ph:Math.random()*6.3,f:0})}}
+function skyTick(now){if(cur!=='sJar'){skyRun=false;return}kx.setTransform(DPR,0,0,DPR,0,0);kx.clearRect(0,0,skyW,skyH);const t=now/1000;
+for(const p of PS){if(!p.f){p.vx*=.985;p.vy=p.vy*.965+.06;p.x+=p.vx;p.y+=p.vy;if(p.vy>-.15){p.f=1;p.vy=.45+Math.random()*.75}}else{p.ph+=.02;p.x+=Math.sin(p.ph)*.5;p.y+=p.vy;if(p.y>skyH+10){p.y=-10;p.x=Math.random()*skyW}}const s=p.r*2.3;kx.globalAlpha=.92;kx.drawImage(S_SNOW,p.x-s/2,p.y-s/2,s,s)}
+if(JR.open&&PS.length<160&&Math.random()<.4)PS.push({x:Math.random()*skyW,y:-10,vx:0,vy:.5+Math.random()*.8,r:Math.random()*2+.8,ph:Math.random()*6.3,f:1});
+if(lightsMode){for(const L of LS){L.a=Math.min(1,L.a+.012);if(lightsMode===2){L.vy+=(-(.32+L.r*.17)-L.vy)*.012;L.y+=L.vy;L.x+=Math.sin(t*.8+L.ph)*.25;if(L.y<-20)Object.assign(L,newLight(false))}const fade=lightsMode===2?clamp(L.y/(skyH*.36),0,1):1,tw=.55+.45*Math.sin(t*L.tw*2+L.ph),s=L.r*7;kx.globalAlpha=L.a*fade*tw;kx.drawImage(L.c?S_PINK:S_LIGHT,L.x-s/2,L.y-s/2,s,s)}}
+if(ME){const k=clamp((now-ME.t0)/4200,0,1),e=1-Math.pow(1-k,3);ME.x=ME.sx+(ME.tx-ME.sx)*e+Math.sin(k*6.3)*16*(1-k);ME.y=ME.sy+(ME.ty-ME.sy)*e;const s=(48+k*30)*(1+.08*Math.sin(t*3));kx.globalAlpha=1;kx.drawImage(S_BIG,ME.x-s/2,ME.y-s/2,s,s);
+kx.globalAlpha=.8*k;kx.strokeStyle='#fff6dc';kx.lineWidth=1.3;const l=20+9*Math.sin(t*2);kx.beginPath();kx.moveTo(ME.x-l,ME.y);kx.lineTo(ME.x+l,ME.y);kx.moveTo(ME.x,ME.y-l);kx.lineTo(ME.x,ME.y+l);kx.stroke();
+kx.globalAlpha=clamp(k*1.6-.4,0,1);kx.fillStyle='#fff6dc';kx.font='700 16px "LXGW WenKai","Kaiti SC",serif';kx.textAlign='center';kx.fillText(String(D.to).slice(0,12),ME.x,ME.y+36)}
+kx.globalAlpha=1;requestAnimationFrame(skyTick)}
+function skyStart(){if(skyRun)return;skyRun=true;requestAnimationFrame(skyTick)}
+ENTER.sJar=()=>{JR.run++;JR.p=0;JR.open=false;JR.drag=null;const s=$('sJar');s.classList.remove('night','out');document.body.classList.remove('dark');$('jar').innerHTML=jarSVG('');$('jtop').style.opacity=1;$('jHint').textContent='按住瓶盖左右拧一拧，或者连点三下';['poemP','poemS'].forEach(id=>{$(id).classList.remove('on');$(id).textContent=''});$('jend').hidden=true;$('safe').classList.remove('on');$('tapn').hidden=true;PS=[];LS=[];ME=null;lightsMode=0;sayDone=null;lightWait=null;mode='box';requestAnimationFrame(()=>{skySize();skyStart()})};
+const jarEl=$('jar');
+jarEl.addEventListener('pointerdown',e=>{if(JR.open)return;JR.drag={x:e.clientX,acc:0,moved:false,t:performance.now()};try{jarEl.setPointerCapture(e.pointerId)}catch(_){}});
+jarEl.addEventListener('pointermove',e=>{const d=JR.drag;if(!d||JR.open)return;const dx=e.clientX-d.x;d.x=e.clientX;if(Math.abs(dx)<1)return;d.acc+=Math.abs(dx);d.tot=(d.tot||0)+Math.abs(dx);if(d.tot>8)d.moved=true;if(d.acc>26){d.acc=0;twist(.1)}});
+jarEl.addEventListener('pointerup',()=>{const d=JR.drag;JR.drag=null;if(d&&!d.moved&&performance.now()-d.t<450)twist(.34)});
+jarEl.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();twist(.34)}});
+function twist(dp){if(JR.open)return;JR.p=Math.min(1,JR.p+dp);const lid=$('lid');if(!lid)return;const ang=(Math.round(JR.p*20)%2?-1:1)*(4+JR.p*9);lid.style.transform=`translateY(${(-JR.p*7).toFixed(1)}px) rotate(${ang.toFixed(1)}deg)`;sfx('click');vib(8);$('jHint').textContent=JR.p<1?'再拧一拧……':'';if(JR.p>=1)openJar()}
+let sayDone=null,lightWait=null;
+function say(t,o){o=o||{};return new Promise(res=>{const p=$('poemP'),ps=$('poemS');p.classList.remove('on');ps.classList.remove('on');setTimeout(()=>{p.textContent=brk(t,12);ps.textContent=o.sub||'';p.classList.add('on');if(o.sub)setTimeout(()=>ps.classList.add('on'),700);const ms=o.ms||(2400+[...t].length*120);let fin=false;const tm=setTimeout(finish,still?Math.max(1600,ms*.7):ms);function finish(){if(fin)return;fin=true;clearTimeout(tm);sayDone=null;if(o.stay)return res();p.classList.remove('on');ps.classList.remove('on');setTimeout(res,still?0:950)}sayDone=finish},o.wait||0)})}
+$('sJar').addEventListener('click',e=>{if(e.target.closest('button,.jar'))return;if(lightWait){lightWait(e);return}if(sayDone)sayDone()});
+async function openJar(){if(JR.open)return;JR.open=true;const run=JR.run,dead=()=>run!==JR.run||cur!=='sJar';const lid=$('lid');lid.style.transform='';lid.classList.add('fly');sfx('cork');sfx('whoosh');vib([20,30,60]);$('jtop').style.opacity=0;
+const r=$('jar').getBoundingClientRect(),q=$('sJar').getBoundingClientRect();emit(r.left-q.left+r.width/2,r.top-q.top+r.height*.2,still?0:(skyW<420?320:420));mode='climax';stp=0;
+await sleep(500);if(dead())return;$('sJar').classList.add('night');document.body.classList.add('dark');
+await sleep(1800);if(dead())return;$('sJar').classList.add('out');
+await sleep(1400);if(dead())return;
+for(const t of lines(fill(D.c1))){await say(t);if(dead())return}
+lightsMode=1;LS=[];for(let i=0;i<(skyW<420?170:230);i++)LS.push(newLight(true));
+await say('你看。',{ms:2600});if(dead())return;
+lightsMode=2;for(const t of lines(fill(D.c2))){await say(t);if(dead())return}
+await say('把你的那一盏，也点亮吧。',{stay:true});if(dead())return;$('tapn').textContent='轻点屏幕任意位置';$('tapn').hidden=false;
+const pt=await new Promise(res=>{lightWait=e=>{lightWait=null;const b=$('sJar').getBoundingClientRect();res({x:e.clientX-b.left,y:e.clientY-b.top})}});if(dead())return;
+$('tapn').hidden=true;$('poemP').classList.remove('on');sfx('found');vib(40);ME={sx:pt.x,sy:pt.y,x:pt.x,y:pt.y,t0:performance.now(),tx:skyW/2,ty:skyH*.15};
+await sleep(2800);if(dead())return;await say('看，那颗最亮的，是你。',{ms:3600});if(dead())return;
+await say(fill(D.wish));if(dead())return;
+await say(fill(D.fin),{stay:true,sub:'—— '+D.from});if(dead())return;
+await sleep(1000);if(dead())return;$('jend').hidden=false;$('safe').classList.add('on');sfx('stamp');vib(30)}
+$('toEnd').onclick=()=>{sfx('click');go('sEnd')};
+
+/* ---------- 8 · the journal page ---------- */
+ENTER.sEnd=()=>{$('jrDate').textContent=ymd(NOW);$('jrArt').innerHTML=journalArt();const img=$('jrSig');if(sigURL){img.src=sigURL;img.hidden=false}else img.hidden=true;
+const it=[];if(done.has('rc'))it.push('一张年度听歌小票');if(done.has('cp'))it.push('三张兑换券');if(done.has('tape')&&chosen)it.push('一盘《'+chosen+'》');if(done.has('card'))it.push('一张明信片');if(done.has('note'))it.push('一张小纸条');it.push('一场认真的雪');
+$('jrItems').innerHTML=it.map(()=>'<span></span>').join('');[...$('jrItems').children].forEach((s,i)=>s.textContent=it[i]);
+const fin=$('jrFin');fin.textContent=fill(D.fin);const sm=document.createElement('small');sm.textContent='—— '+D.from+' · '+FEST[festKey()].greet;fin.appendChild(sm);
+const song=chosen||'认真的雪';$('enSong').textContent='去听《'+song+'》';$('enSong').href='https://y.qq.com/n/ryqq/search?w='+encodeURIComponent(song+' 薛之谦');$('sEnd').scrollTop=0};
+$('enAgain').onclick=()=>{sfx('click');restart()};
+$('enMake').onclick=()=>{sfx('click');openMaker()};
+$('enPoster').onclick=()=>{sfx('click');poster()};
+$('enReply').onclick=()=>{sfx('click');openReply()};
+
+/* ---------- share poster, drawn on a canvas to long-press and save ---------- */
+function loadQR(){return new Promise(r=>{if(window.qrcode)return r(true);const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';s.onload=()=>r(!!window.qrcode);s.onerror=()=>r(false);document.head.appendChild(s);setTimeout(()=>r(!!window.qrcode),4000)})}
+function loadImg(src){return new Promise(r=>{if(!src)return r(null);const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src})}
+const svgURL=s=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '));
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function fitFont(c,t,max,size,fam,w){let s=size;for(;;){c.font=`${w||700} ${s}px ${fam}`;if(c.measureText(t).width<=max||s<=24)break;s-=2}}
+const baseURL=()=>location.href.split('#')[0].split('?')[0];
+async function poster(){document.body.classList.add('ovl');$('pOv').classList.add('on');$('pOv').scrollTop=0;$('pTip').textContent='正在生成……';$('pImg').removeAttribute('src');
+try{await document.fonts.ready}catch(e){}
+const hasQR=await loadQR(),me=figOf(D.me),ta=figOf(D.ta);
+const art=`<svg viewBox="0 0 800 500"><g transform="translate(400 472) scale(1.6)"><g transform="translate(-100 -256)">${jarOpen()}</g></g><g transform="translate(150 488) scale(2.2)">${fig(me,'wave')}</g><g transform="translate(650 488) scale(2.2)">${fig(ta,'stand')}</g></svg>`;
+const [ai,si]=await Promise.all([loadImg(svgURL(art)),loadImg(sigURL)]);
+const W=1080,H=1640,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d'),HF='"LXGW WenKai","Kaiti SC","STKaiti",serif';
+c.fillStyle='#fbf8f2';c.fillRect(0,0,W,H);seed=5;for(let i=0;i<600;i++){c.fillStyle=`rgba(120,90,50,${(rnd()*.07).toFixed(3)})`;c.fillRect(rnd()*W,rnd()*H,2,2)}
+c.save();rr(c,60,60,960,920,36);c.clip();const g=c.createLinearGradient(0,60,0,980);g.addColorStop(0,'#0f1834');g.addColorStop(1,'#2c3f74');c.fillStyle=g;c.fillRect(60,60,960,920);
+seed=99;for(let i=0;i<240;i++){c.globalAlpha=.3+rnd()*.7;c.fillStyle='#fff';c.beginPath();c.arc(60+rnd()*960,60+rnd()*920,rnd()*3+1,0,6.283);c.fill()}
+for(let i=0;i<300;i++){const x=60+rnd()*960,y=800+rnd()*190;c.globalAlpha=.4+rnd()*.6;c.drawImage(rnd()<.2?S_PINK:S_LIGHT,x-15,y-15,30,30)}
+c.globalAlpha=1;c.drawImage(S_BIG,420,80,240,240);c.strokeStyle='rgba(255,246,220,.85)';c.lineWidth=3;c.beginPath();c.moveTo(495,200);c.lineTo(585,200);c.moveTo(540,155);c.lineTo(540,245);c.stroke();
+c.fillStyle='#fff6dc';c.textAlign='center';c.font='700 44px '+HF;c.fillText(String(D.to).slice(0,12),540,306);
+if(ai)c.drawImage(ai,140,420,800,500);c.restore();
+c.strokeStyle='#26222b';c.lineWidth=4;rr(c,60,60,960,920,36);c.stroke();
+c.textAlign='center';c.fillStyle='#26222b';const t1='一场认真的雪，寄给'+D.to;fitFont(c,t1,920,64,HF);c.fillText(t1,540,1078);
+c.fillStyle='#d43c33';const t2=fill(D.fin);fitFont(c,t2,920,50,HF);c.fillText(t2,540,1152);
+c.fillStyle='#5e5664';const t3='—— '+D.from+' · '+FEST[festKey()].greet;fitFont(c,t3,920,36,HF,400);c.fillText(t3,540,1212);
+c.save();c.strokeStyle='#b9b0a4';c.setLineDash([10,8]);c.lineWidth=3;rr(c,120,1252,380,150,14);c.stroke();c.restore();c.fillStyle='#8a8076';c.font='24px '+HF;c.textAlign='left';c.fillText('签收人',138,1286);if(si)c.drawImage(si,150,1272,320,120);
+c.save();c.translate(800,1324);c.rotate(-.24);c.strokeStyle='#d43c33';c.fillStyle='#d43c33';c.lineWidth=7;c.beginPath();c.arc(0,0,92,0,6.283);c.stroke();c.lineWidth=2.5;c.beginPath();c.arc(0,0,78,0,6.283);c.stroke();c.textAlign='center';c.font='700 50px '+HF;c.fillText('已签收',0,14);c.font='22px '+HF;c.fillText(ymd(NOW),0,50);c.restore();
+c.fillStyle='#fff';rr(c,60,1446,960,150,24);c.fill();c.strokeStyle='#26222b';c.lineWidth=3;c.stroke();c.fillStyle='#26222b';c.textAlign='left';c.font='700 40px '+HF;c.fillText(hasQR?'扫码，也寄一场雪给 TA':'也寄一场雪给 TA',100,1514);c.fillStyle='#8a8076';c.font='28px '+HF;c.fillText('小雪橇速递 · 如果你也喜欢薛之谦',100,1562);
+if(hasQR){try{const qq=qrcode(0,'M');qq.addData(baseURL());qq.make();const n=qq.getModuleCount(),cell=Math.max(2,Math.floor(124/n)),sz=cell*n,qx=984-sz,qy=1521-sz/2;c.fillStyle='#fff';c.fillRect(qx-8,qy-8,sz+16,sz+16);c.fillStyle='#26222b';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(qq.isDark(y,x))c.fillRect(qx+x*cell,qy+y*cell,cell,cell)}catch(e){}}
+try{$('pImg').src=cv.toDataURL('image/jpeg',.9);$('pTip').textContent='长按图片保存，发给 TA 或者发朋友圈'}catch(e){$('pTip').textContent='这台设备生成不了海报，截个图也一样'}}
+$('pX').onclick=()=>{$('pOv').classList.remove('on');document.body.classList.remove('ovl')};
+
+/* ---------- maker: relationship, names, two little people, festival, length, then every line ---------- */
+const MK={rel:'all',me:{h:0,c:0},ta:{h:1,c:1},fest:''};
+const TXT=['track','rc','pay','cp','pickQ','songs','why','letter','note','c1','c2','wish','fin'];
+const F=k=>$('f_'+k);
+$('mkRel').innerHTML=Object.keys(PRE).map(k=>`<button type="button" data-r="${k}"><b>${esc(PRE[k].n)}</b><small>${esc(PRE[k].d)}</small></button>`).join('');
+$('mkItems').innerHTML=[['rc','年度听歌小票'],['cp','三颗扭蛋'],['tape','磁带'],['card','明信片'],['note','夹层小纸条']].map(([k,n])=>`<label><input type="checkbox" id="m_${k}">${n}</label>`).join('');
+function figCard(w){const o=MK[w];return `<b>${w==='me'?'我':'TA'}</b>${figSVG(o,w==='me'?'wave':'stand',78,96)}<div class="seg"><button type="button" data-w="${w}" data-h="0" class="${o.h===0?'on':''}">短发</button><button type="button" data-w="${w}" data-h="1" class="${o.h===1?'on':''}">长发</button></div><div class="sw">${COL.map((c,i)=>`<button type="button" data-w="${w}" data-c="${i}" class="${o.c===i?'on':''}" style="background:${c.coat}" aria-label="${c.n}色"></button>`).join('')}</div>`}
+function drawFigs(){$('mkFigs').innerHTML=`<div class="fg">${figCard('me')}</div><div class="fg">${figCard('ta')}</div>`}
+$('mkFigs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const w=b.dataset.w;if(b.dataset.h!=null)MK[w].h=+b.dataset.h;if(b.dataset.c!=null)MK[w].c=+b.dataset.c;sfx('click');drawFigs()});
+function pvUpd(){$('pvB').textContent='寄件人：'+(F('from').value.trim()||'你的名字')+'\n物品：一场认真的雪（易碎）'}
+['to','from'].forEach(k=>F(k).addEventListener('input',pvUpd));
+function setRel(k,fillText){MK.rel=k;$('mkRel').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.r===k));if(fillText){const p=Object.assign({},BASE,PRE[k]);TXT.forEach(t=>F(t).value=p[t])}}
+$('mkRel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sfx('click');setRel(b.dataset.r,true);toast('文案换成了「'+PRE[b.dataset.r].n+'」')});
+function setSeg(id,v){$(id).querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===v))}
+$('mkFest').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;MK.fest=b.dataset.v;setSeg('mkFest',MK.fest);sfx('click')});
+const offNow=()=>ITEMS.filter(k=>!$('m_'+k).checked);
+function verShow(){const off=offNow();setSeg('mkVer',!off.length?'full':(off.length===LITE_OFF.length&&LITE_OFF.every(k=>off.includes(k)))?'lite':'')}
+$('mkVer').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ITEMS.forEach(k=>$('m_'+k).checked=b.dataset.v==='full'||!LITE_OFF.includes(k));verShow();sfx('click')});
+$('mkItems').addEventListener('change',verShow);
+$('mkMore').onclick=()=>{const a=$('mkAdv');a.hidden=!a.hidden;$('mkMore').textContent=a.hidden?'想写得更用心？展开全部文案':'收起全部文案'};
+document.querySelectorAll('.alt').forEach(box=>{const k=box.dataset.k,opts=ALT[k];if(!opts)return;let idx=-1;box.innerHTML='<button type="button">换一句</button><span></span>';box.querySelector('button').onclick=()=>{idx=(idx+1)%opts.length;F(k).value=opts[idx][0];box.querySelector('span').textContent=`第 ${idx+1} / ${opts.length} 句 · ${opts[idx][1]}`}});
+function openMaker(){const src=isSample?resolve({rel:D.rel}):D;MK.me=figOf(src.me);MK.ta=figOf(src.ta);MK.fest=src.fest||festKey();F('to').value=isSample?'':src.to;F('from').value=isSample?'':src.from;TXT.forEach(t=>F(t).value=src[t]??BASE[t]);setRel(src.rel,false);setSeg('mkFest',MK.fest);ITEMS.forEach(k=>$('m_'+k).checked=!(src.off||[]).includes(k));verShow();drawFigs();pvUpd();$('mkQ').hidden=false;$('mkDone').hidden=true;document.body.classList.add('ovl');$('maker').classList.add('on');$('maker').scrollTop=0}
+const closeMaker=()=>{$('maker').classList.remove('on');document.body.classList.remove('ovl')};
+$('mkX').onclick=closeMaker;
+$('makeTop').onclick=()=>{sfx('click');openMaker()};
+function buildData(){const rel=MK.rel,base=Object.assign({},BASE,PRE[rel]),o={rel};const to=F('to').value.trim(),fr=F('from').value.trim();if(to)o.to=to.slice(0,12);if(fr)o.from=fr.slice(0,12);const me=MK.me.h+','+MK.me.c,ta=MK.ta.h+','+MK.ta.c;if(me!==BASE.me)o.me=me;if(ta!==BASE.ta)o.ta=ta;if(MK.fest)o.fest=MK.fest;
+TXT.forEach(t=>{const v=F(t).value.replace(/\r/g,'').trim();if(v&&v!==String(base[t]).trim())o[t]=v.slice(0,1500)});const off=offNow();if(off.length)o.off=off;return o}
+let link='';
+$('mf').addEventListener('submit',e=>{e.preventDefault();const o=buildData();link=baseURL()+'#d='+enc(o);$('mkOut').textContent=link;$('mkDoneSub').textContent='发给 '+(o.to||'TA')+'，TA 点开就能签收';$('mkQ').hidden=true;$('mkDone').hidden=false;$('maker').scrollTop=0;sfx('chime')});
+async function copy(t,ok){try{await navigator.clipboard.writeText(t);toast(ok)}catch(e){toast('复制没成功，长按上面的链接手动复制')}}
+$('mkCopy').onclick=()=>copy(link,'已复制，发给 TA 吧');
+$('mkCopy2').onclick=()=>copy('给你寄了一场认真的雪❄️ 记得签收：'+link,'已复制，直接粘贴发给 TA');
+$('mkBack').onclick=()=>{$('mkDone').hidden=true;$('mkQ').hidden=false};
+$('mkSee').onclick=()=>{const o=buildData();closeMaker();restart(resolve(o))};
+$('mkPv').onclick=()=>{const o=buildData();closeMaker();restart(resolve(o))};
+
+/* ---------- reply: one line back, packed into a link ---------- */
+const QR2=['雪收到了，好喜欢','这一年，也承蒙你关照','下一场演唱会，一起去','新年快乐呀','见面再说'];let rlink='';
+$('rpChips').innerHTML=QR2.map(()=>'<button type="button"></button>').join('');[...$('rpChips').children].forEach((b,i)=>{b.textContent=QR2[i];b.onclick=()=>{$('rpTxt').value=QR2[i];sfx('click')}});
+function openReply(){$('rpFrom').textContent=D.to;$('rpTo').textContent=D.from;$('rpForm').hidden=false;$('rpDone').hidden=true;document.body.classList.add('ovl');$('rpOv').classList.add('on');$('rpOv').scrollTop=0}
+$('rpX').onclick=()=>{$('rpOv').classList.remove('on');document.body.classList.remove('ovl')};
+$('rpGo').onclick=()=>{const m=$('rpTxt').value.trim();if(!m){toast('写一句再寄吧');return}rlink=baseURL()+'#r='+enc({f:D.to,t:D.from,m:m.slice(0,80),s:chosen||'认真的雪'});$('rpOut').textContent=rlink;$('rpTip').textContent='把这个链接发回给 '+D.from+'，TA 点开就能收到你的回信';$('rpForm').hidden=true;$('rpDone').hidden=false;sfx('chime')};
+$('rpCopy').onclick=()=>copy(rlink,'已复制，发回给 TA 吧');
+function showReplyView(){const R=RP&&typeof RP==='object'?RP:{},f=String(R.f||'TA').slice(0,12),t=String(R.t||'你').slice(0,12),m=String(R.m||'').slice(0,80);
+$('rvB').textContent=f+' 给你回寄了一句话';$('rvTo').textContent=t+'：';$('rvMsg').textContent=brk(m,10);if(m.length>30)$('rvMsg').style.fontSize='19px';$('rvSig').textContent='—— '+f;$('rvSong').textContent=R.s?'关于那首《'+String(R.s).replace(/[《》]/g,'').slice(0,16)+'》':'';$('rv').hidden=false;document.body.classList.add('ovl');
+const op=()=>{const env=$('env');if(env.classList.contains('open'))return;au();musicStart();env.classList.add('open');env.parentElement.classList.add('open');sfx('flip');$('rvHint').textContent='';setTimeout(()=>$('rvBtns').classList.add('on'),1400)};
+$('env').onclick=op;$('env').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();op()}};
+const leave=()=>{$('rv').hidden=true;document.body.classList.remove('ovl')};
+$('rvAgain').onclick=()=>{leave();openMaker();F('to').value=f;F('from').value=t==='你'?'':t;pvUpd()};
+$('rvNew').onclick=()=>{leave();openMaker()}}
+
+/* ---------- restart and boot ---------- */
+function restart(nd){if(nd){D=nd;isSample=false}done=new Set();chosen='';sigURL='';JR.run++;SK.run++;trk.run++;sheetRun++;if(curSheet){$(SH[curSheet]).classList.remove('on');curSheet=null}document.body.classList.remove('shopen','ovl');['maker','rpOv','pOv'].forEach(id=>$(id).classList.remove('on'));mode='box';stp=0;$('rcClip').classList.remove('torn');$('ownSong').value='';go('sNotif')}
+snowSize();if(still)snowTick();else requestAnimationFrame(snowTick);
+if(RP)showReplyView();
+go('sNotif');
+
+}
+</script>
+</body>
+</html>
